@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 
 enum class AppLanguage { URDU, ENGLISH }
 
@@ -33,7 +34,7 @@ fun appText(language: AppLanguage, urdu: String, english: String): String =
 fun AppLanguageSwitch() {
     val language = LocalAppLanguage.current
     val setLanguage = LocalSetAppLanguage.current
-    OutlinedButton(onClick = {
+    OutlinedButton(modifier = androidx.compose.ui.Modifier.height(32.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp), onClick = {
         val next = if (language == AppLanguage.URDU) AppLanguage.ENGLISH else AppLanguage.URDU
         setLanguage(next)
     }) {
