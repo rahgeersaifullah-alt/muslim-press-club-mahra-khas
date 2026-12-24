@@ -12,8 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -93,7 +91,7 @@ fun LocalAuthGate(context: Context, content: @Composable () -> Unit) {
         return
     }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF123D2B), secondary = Color(0xFFD8B45A)), typography = Typography(defaultFontFamily = if (LocalAppLanguage.current == AppLanguage.URDU) FontFamily(Font(R.font.noto_nastaliq_urdu)) else FontFamily.Default)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF123D2B), secondary = Color(0xFFD8B45A)), typography = appTypography(LocalAppLanguage.current)) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFFF3F5F2)) {
             Column(
                 Modifier.fillMaxSize().padding(24.dp),
