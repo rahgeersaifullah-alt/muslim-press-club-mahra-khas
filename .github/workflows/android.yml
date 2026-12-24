@@ -1,13 +1,19 @@
 name: Android Build
+
 on:
   push:
     branches: [ "main", "modular-architecture-foundation" ]
+    tags: [ "v*" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-debug:
+    name: Build and verify debug APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -23,8 +29,59 @@ jobs:
           gradle-version: "8.9"
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Upload APK
+      - name: Generate SHA-256 checksum
+        run: |
+          cd app/build/outputs/apk/debug
+          sha256sum app-debug.apk > app-debug.apk.sha256
+      - name: Upload debug APK and checksum
         uses: actions/upload-artifact@v4
         with:
           name: muslim-press-club-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+
+  build-signed-release:
+    name: Build signed release and publish GitHub Release
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.MPC_KEYSTORE_BASE64 != '' && secrets.MPC_KEYSTORE_PASSWORD != '' && secrets.MPC_KEY_ALIAS != '' && secrets.MPC_KEY_PASSWORD != '' }}
+    needs: build-debug
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Restore private signing key
+        env:
+          MPC_KEYSTORE_BASE64: ${{ secrets.MPC_KEYSTORE_BASE64 }}
+        run: |
+          echo "$MPC_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/mpc-release.jks"
+          test -s "$RUNNER_TEMP/mpc-release.jks"
+      - name: Build signed release APK
+        env:
+          MPC_KEYSTORE_PATH: ${{ runner.temp }}/mpc-release.jks
+          MPC_KEYSTORE_PASSWORD: ${{ secrets.MPC_KEYSTORE_PASSWORD }}
+          MPC_KEY_ALIAS: ${{ secrets.MPC_KEY_ALIAS }}
+          MPC_KEY_PASSWORD: ${{ secrets.MPC_KEY_PASSWORD }}
+        run: gradle assembleRelease
+      - name: Verify APK signature and create checksum
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+      - name: Publish signed APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/app-release.apk.sha256
