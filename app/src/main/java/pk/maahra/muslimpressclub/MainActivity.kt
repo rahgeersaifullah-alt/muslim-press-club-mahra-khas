@@ -64,7 +64,9 @@ private val sections = listOf(
     ClubSection("reports","کارکردگی ریکارڈ","کارکردگی اور جائزے","📊", listOf("رپورٹ کا عنوان","کارکردگی / نتائج","مدت")),
     ClubSection("settings","ترتیبات","ایپ اور انتظامی نوٹس","⚙️", listOf("عنوان","تفصیل","حوالہ")),
     ClubSection("admin_access","ایڈمن اجازت نامے","سپر ایڈمن کے جاری کردہ اختیارات","🔐", listOf("ایڈمن کا نام","ممبرشپ نمبر","اجازت اور مدت")),
-    ClubSection("backup_restore","بیک اَپ اور بحالی","ریکارڈ محفوظ کریں یا واپس لائیں","💾", listOf("مکمل بیک اَپ","محفوظ بحالی","ڈیٹا تحفظ"))
+    ClubSection("backup_restore","بیک اَپ اور بحالی","ریکارڈ محفوظ کریں یا واپس لائیں","💾", listOf("مکمل بیک اَپ","محفوظ بحالی","ڈیٹا تحفظ")),
+    ClubSection("governance","دستور، حلف نامہ اور انتظامی رہنما","قواعد، الیکشن، عہدوں کے اختیارات اور حلف","📜", listOf("موضوع","تفصیل","منظوری / ترمیم")),
+    ClubSection("usage_audit","ایپ وزٹ اور استعمال کا ریکارڈ","رضامندی کے ساتھ مقامی وزٹ اور سیشن لاگ","📈", listOf("وزٹ","وقت اور دورانیہ","ڈیوائس اور ایپ ورژن"))
 )
 
 
@@ -145,6 +147,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { LocalAuthGate(this@MainActivity) { ClubApp(this@MainActivity) } }
     }
+    override fun onResume() { super.onResume(); UsageAudit.startSession(this) }
+    override fun onPause() { UsageAudit.endSession(this); super.onPause() }
 }
 
 private fun loadRecords(context: Context, key: String): List<ClubRecord> {
@@ -167,9 +171,16 @@ private fun saveRecords(context: Context, key: String, records: List<ClubRecord>
 @Composable
 fun ClubApp(context: Context) {
     var selected by remember { mutableStateOf<ClubSection?>(null) }
+    DisposableEffect(selected?.id) {
+        val opened = selected
+        val startedAt = System.currentTimeMillis()
+        onDispose {
+            if (opened != null) UsageAudit.logSectionExit(context, opened.id, opened.title, (System.currentTimeMillis() - startedAt).coerceAtLeast(0L) / 1000L)
+        }
+    }
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas)) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
-            if (selected == null) Dashboard(onOpen = { selected = it })
+            if (selected == null) Dashboard(context, onOpen = { selected = it })
             else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
             else if (selected!!.id == "elections") ElectionScreen(context, onBack = { selected = null })
             else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
@@ -181,13 +192,16 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "reports") ClubReportsScreen(context, onBack = { selected = null })
             else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
             else if (selected!!.id == "backup_restore") BackupRestoreScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "governance") GovernanceScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "usage_audit") UsageAuditScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
 }
 
 @Composable
-fun Dashboard(onOpen: (ClubSection) -> Unit) {
+fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
+    var showConsent by remember { mutableStateOf(!context.getSharedPreferences("mpc_usage_audit_v1", Context.MODE_PRIVATE).contains("analytics_consent")) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7))))) {
         Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal=18.dp, vertical=18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب کا لوگو", modifier = Modifier.size(104.dp))
@@ -201,14 +215,16 @@ fun Dashboard(onOpen: (ClubSection) -> Unit) {
         Text("ادارے کے تمام شعبوں اور ریکارڈ تک رسائی", modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=3.dp), color=Color(0xFF65766B), textAlign=TextAlign.End, fontSize=12.sp)
         LazyColumn(contentPadding=PaddingValues(14.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item { InAppUpdateCard() }
+            item { OutlinedButton(onClick = { UsageAudit.append(context, "share_started", "ایپ شیئر کرنے کی کوشش"); val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "مسلم پریس کلب ماہڑہ خاص ایپ"); context.startActivity(android.content.Intent.createChooser(intent, "ایپ شیئر کریں")) }, modifier = Modifier.fillMaxWidth()) { Text("ایپ شیئر کریں") } }
             items(sections.chunked(2)) { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { onOpen(section) } }
+                    pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { UsageAudit.logSectionVisit(context, section.id, section.title); onOpen(section) } }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
+    if (showConsent) AlertDialog(onDismissRequest = { showConsent = false }, title = { Text("استعمال کے ریکارڈ کی اجازت؟", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }, text = { Text("اگر آپ اجازت دیں تو ایپ اس موبائل میں ایپ کھلنے، منتخب شعبے کے وزٹ اور دورانیے کا مقامی ریکارڈ رکھے گی۔ یہ معلومات کسی سرور پر نہیں بھیجی جائیں گی۔ آپ بعد میں استعمال ریکارڈ والے بٹن سے اجازت بند کر سکتے ہیں۔", textAlign = TextAlign.End) }, confirmButton = { TextButton(onClick = { UsageAudit.setConsent(context, true); UsageAudit.startSession(context); showConsent = false }) { Text("اجازت دیں") } }, dismissButton = { TextButton(onClick = { UsageAudit.setConsent(context, false); showConsent = false }) { Text("ابھی نہیں") } })
 }
 
 @Composable

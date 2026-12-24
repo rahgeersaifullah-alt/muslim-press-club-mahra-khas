@@ -39,7 +39,9 @@ object ClubModuleRegistry {
         ClubModule("reports", "رپورٹس", "شعبہ وار اور مدت وار رپورٹس", "reports"),
         ClubModule("settings", "ترتیبات", "ایپ کی عمومی اور ادارہ جاتی ترتیبات", "settings"),
         ClubModule("admin_access", "ایڈمن اجازت نامے", "سپر ایڈمن کی طرف سے محدود اختیارات", status = ModuleStatus.ACTIVE),
-        ClubModule("backup_restore", "بیک اَپ اور بحالی", "مقامی ڈیٹا کا محفوظ بیک اَپ اور ضم شدہ بحالی", status = ModuleStatus.ACTIVE)
+        ClubModule("backup_restore", "بیک اَپ اور بحالی", "مقامی ڈیٹا کا محفوظ بیک اَپ اور ضم شدہ بحالی", status = ModuleStatus.ACTIVE),
+        ClubModule("governance", "دستور، حلف نامہ اور انتظامی رہنما", "قواعد، حلف، انتخابات، عہدوں کے اختیارات اور ترمیم"),
+        ClubModule("usage_audit", "ایپ وزٹ اور استعمال کا ریکارڈ", "رضامندی کے ساتھ مقامی استعمال اور سیشن آڈٹ")
     )
 
     private val byId = modules.associateBy(ClubModule::id)

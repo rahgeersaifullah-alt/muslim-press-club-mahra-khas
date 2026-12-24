@@ -13,7 +13,7 @@ class ClubAccessPolicyTest {
             assertFalse("$module must remain read-only", ClubAccessPolicy.isAllowed(user, module, ClubAction.CREATE))
             assertFalse("$module must remain read-only", ClubAccessPolicy.isAllowed(user, module, ClubAction.DELETE))
         }
-        listOf("members", "finance", "receipts", "elections", "admin_access", "backup_restore").forEach { module ->
+        listOf("members", "finance", "receipts", "elections", "admin_access", "backup_restore", "governance", "usage_audit").forEach { module ->
             assertFalse("$module must remain private", ClubAccessPolicy.isAllowed(user, module, ClubAction.READ))
         }
     }
@@ -71,4 +71,23 @@ class ClubAccessPolicyTest {
         )
         assertFalse(ClubAccessPolicy.isAllowed(admin, "unknown_module", ClubAction.READ))
     }
+    @Test
+    fun governanceAndUsageAuditAreSuperAdminOnly() {
+        val user = ClubAccessSession(role = ClubRole.USER)
+        val admin = ClubAccessSession(
+            role = ClubRole.ADMIN,
+            memberNo = "M-200",
+            grantId = "G-200",
+            permissions = setOf("تمام انتظامی ترتیبات"),
+            grantActive = true
+        )
+        val superAdmin = ClubAccessSession(role = ClubRole.SUPER_ADMIN)
+        listOf("governance", "usage_audit").forEach { module ->
+            assertFalse(ClubAccessPolicy.isAllowed(user, module, ClubAction.READ))
+            assertFalse(ClubAccessPolicy.isAllowed(admin, module, ClubAction.READ))
+            assertTrue(ClubAccessPolicy.isAllowed(superAdmin, module, ClubAction.READ))
+            assertTrue(ClubAccessPolicy.isAllowed(superAdmin, module, ClubAction.UPDATE))
+        }
+    }
+
 }

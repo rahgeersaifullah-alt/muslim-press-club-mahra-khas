@@ -51,7 +51,9 @@ object ClubAccessPolicy {
         "constitution" to Rule(setOf(ADMIN_SETTINGS), emptySet()),
         "settings" to Rule(emptySet(), emptySet()),
         "admin_access" to Rule(emptySet(), emptySet()),
-        "backup_restore" to Rule(emptySet(), emptySet())
+        "backup_restore" to Rule(emptySet(), emptySet()),
+        "governance" to Rule(emptySet(), emptySet()),
+        "usage_audit" to Rule(emptySet(), emptySet())
     )
 
     private val userReadableModules = setOf("news", "notices", "meetings", "activities")
