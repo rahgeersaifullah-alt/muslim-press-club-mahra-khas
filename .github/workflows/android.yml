@@ -5,7 +5,7 @@ on:
     branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger", "public-referendum-compact-date", "facebook-ui-bilingual-first-unlock" ]
     tags: [ "v*" ]
   pull_request:
-    branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger" ]
+    branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger", "public-referendum-compact-date" ]
   workflow_dispatch:
 
 permissions:
