@@ -40,3 +40,57 @@ fun AppLanguageSwitch() {
         Text(if (language == AppLanguage.URDU) "English" else "اردو")
     }
 }
+
+fun localizedSectionTitle(language: AppLanguage, id: String, fallback: String): String {
+    if (language == AppLanguage.URDU) return fallback
+    return mapOf(
+        "members" to "Members",
+        "elections" to "Elections & Voting",
+        "history_finance" to "Office History & Fees",
+        "performance" to "Meetings & Performance",
+        "attendance" to "Meeting Attendance",
+        "finance" to "Finance",
+        "receipts" to "Receipts",
+        "ads" to "Advertisements",
+        "news" to "News & Press Releases",
+        "notices" to "Notifications",
+        "constitution" to "Constitution & Rules",
+        "meetings" to "Meetings & Minutes",
+        "office" to "Office Bearers",
+        "activities" to "Activities",
+        "reports" to "Performance Reports",
+        "settings" to "Settings",
+        "admin_access" to "Admin Permissions",
+        "backup_restore" to "Backup & Restore",
+        "public_opinion" to "Public Opinion & Referendum",
+        "governance" to "Governance & Constitution",
+        "usage_audit" to "App Usage Report"
+    )[id] ?: fallback
+}
+
+fun localizedSectionSubtitle(language: AppLanguage, id: String, fallback: String): String {
+    if (language == AppLanguage.URDU) return fallback
+    return mapOf(
+        "members" to "Members and membership",
+        "elections" to "Candidates, symbols and results",
+        "history_finance" to "Terms, monthly fees and dues",
+        "performance" to "Responsibilities and approved tasks",
+        "attendance" to "Attendance and late arrivals",
+        "finance" to "Income, expenses and dues",
+        "receipts" to "Collections and payment receipts",
+        "ads" to "Advertising and payments",
+        "news" to "Club publications",
+        "notices" to "Announcements and circulars",
+        "constitution" to "Policies and rules",
+        "meetings" to "Minutes and decisions",
+        "office" to "Management team",
+        "activities" to "Programs and events",
+        "reports" to "Performance reviews",
+        "settings" to "App preferences",
+        "admin_access" to "Delegated administrator permissions",
+        "backup_restore" to "Protect and restore records",
+        "public_opinion" to "Public votes, concerns and suggestions",
+        "governance" to "Rules, elections and office powers",
+        "usage_audit" to "Local usage records with consent"
+    )[id] ?: fallback
+}
