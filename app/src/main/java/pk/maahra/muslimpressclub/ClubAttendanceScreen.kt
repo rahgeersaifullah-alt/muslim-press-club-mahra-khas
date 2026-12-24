@@ -74,7 +74,7 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
  var notes by remember{mutableStateOf("")};var search by remember{mutableStateOf("")};var message by remember{mutableStateOf("")};var expanded by remember{mutableStateOf(false)}
  val statuses=listOf("حاضر","غیر حاضر","رخصت")
  val filtered=entries.filter{search.isBlank()||it.meeting.contains(search,true)||it.memberNo.contains(search,true)||it.memberName.contains(search,true)||it.date.contains(search,true)}
- val present=filtered.count{it.status=="حاضر"};val absent=filtered.count{it.status=="غیر حاضر"};val leave=filtered.count{it.status=="رخصت"}
+ val present=filtered.count{it.status=="حاضر"};val absent=filtered.count{it.status=="غیر حاضر"};val leave=filtered.count{it.status=="رخصت"};val totalFines=filtered.sumOf{it.fineAmount}
  val scheduledMinutes=attendanceMinutes(scheduled);val arrivalMinutes=attendanceMinutes(arrival)
  val durationMinutes=duration.toIntOrNull()?.takeIf{it>0};val late=if(status=="حاضر"&&scheduledMinutes!=null&&arrivalMinutes!=null&&durationMinutes!=null)(arrivalMinutes-scheduledMinutes).coerceAtLeast(0).coerceAtMost(durationMinutes) else 0
  val fine=when{status=="غیر حاضر"->300.0;status=="رخصت"->0.0;durationMinutes==null->0.0;else->(300.0*late/durationMinutes).coerceIn(0.0,300.0)}
@@ -126,6 +126,7 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
     }
    }
    Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween){Text("رخصت: "+leave,color=Color.Gray);Text("غیر حاضر: "+absent,color=Color(0xFFB3261E));Text("حاضر: "+present,color=Color(0xFF237447),fontWeight=FontWeight.Bold)}
+   Text("اس فہرست کے اجلاس جرمانے: "+String.format(Locale.US,"%.2f",totalFines)+" روپے • ماہانہ ممبرشپ فیس اس سے الگ ہے",modifier=Modifier.fillMaxWidth(),color=Color(0xFFB3261E),fontWeight=FontWeight.Bold)
    OutlinedTextField(search,{search=it},label={Text("اجلاس، تاریخ، نام یا نمبر سے تلاش")},modifier=Modifier.fillMaxWidth())
    LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=8.dp)){
     items(filtered,key={it.id}){e->Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)){
