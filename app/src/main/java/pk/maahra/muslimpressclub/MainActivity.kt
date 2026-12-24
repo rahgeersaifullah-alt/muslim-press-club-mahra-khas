@@ -308,6 +308,7 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
                                     Text(value, color=Ink, fontSize=13.sp, modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.End)
                                 }
                             }
+                            Button(onClick={qrProfile=profile},modifier=Modifier.fillMaxWidth()){Text("اس ممبر کا QR کوڈ دکھائیں")}
                             TextButton(onClick={profiles.remove(profile); saveMemberProfiles(context, profiles.toList()); expandedId=""; status="پروفائل حذف ہوگئی۔"}) { Text("یہ ماہانہ رپورٹ حذف کریں", color=Color(0xFFB3261E)) }
                         }
                     }
@@ -315,6 +316,7 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
             }
         }
     }
+    qrProfile?.let { profile -> MemberQrDialog(profile.fields.getOrNull(0).orEmpty(),profile.fields.getOrNull(1).orEmpty(),profile.id){qrProfile=null} }
 }
 
 @Composable
