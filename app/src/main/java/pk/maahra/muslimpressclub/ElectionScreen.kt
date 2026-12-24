@@ -87,11 +87,11 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),
             verticalAlignment=Alignment.CenterVertically) {
-            Text("واپس", color=Color.White, modifier=Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color=Color.White, modifier=Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment=Alignment.End) {
-                Text("انتخابی نظام", color=Color.White, fontSize=20.sp, fontWeight=FontWeight.Bold)
-                Text("امیدوار، انتخابی نشان، ووٹنگ اور نتائج", color=Color(0xFFD8B45A), fontSize=11.sp)
+                Text(appText(LocalAppLanguage.current, "انتخابی نظام", "Election Management"), color=Color.White, fontSize=20.sp, fontWeight=FontWeight.Bold)
+                Text(appText(LocalAppLanguage.current, "امیدوار، انتخابی نشان، ووٹنگ اور نتائج", "Candidates, symbols, voting and results"), color=Color(0xFFD8B45A), fontSize=11.sp)
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(14.dp)) {
@@ -99,12 +99,12 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                 item {
                     Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment=Alignment.End) {
-                            Text("امیدوار کا اندراج", fontSize=18.sp, fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
-                            OutlinedTextField(year,{year=it},label={Text("انتخابی سال")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                            OutlinedTextField(office,{office=it},label={Text("عہدہ / شعبہ، مثلاً صدر یا جنرل سیکرٹری")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                            OutlinedTextField(name,{name=it},label={Text("امیدوار کا نام")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                            OutlinedTextField(memberNo,{memberNo=it},label={Text("امیدوار کا ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                            OutlinedTextField(symbol,{symbol=it},label={Text("انتخابی نشان")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            Text(appText(LocalAppLanguage.current, "امیدوار کا اندراج", "Register Candidate"), fontSize=18.sp, fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
+                            OutlinedTextField(year,{year=it},label={Text(appText(LocalAppLanguage.current, "انتخابی سال", "Election Year"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(office,{office=it},label={Text(appText(LocalAppLanguage.current, "عہدہ / شعبہ، مثلاً صدر یا جنرل سیکرٹری", "Office / Department, e.g. President or General Secretary"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(name,{name=it},label={Text(appText(LocalAppLanguage.current, "امیدوار کا نام", "Candidate Name"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(memberNo,{memberNo=it},label={Text(appText(LocalAppLanguage.current, "امیدوار کا ممبرشپ نمبر", "Candidate Membership Number"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(symbol,{symbol=it},label={Text(appText(LocalAppLanguage.current, "انتخابی نشان", "Election Symbol"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                             Button(onClick={
                                 if(year.isBlank() || office.isBlank() || name.isBlank() || memberNo.isBlank() || symbol.isBlank())
                                     message="تمام امیدوارانہ تفصیلات درج کریں۔"
@@ -116,19 +116,19 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                     writeCandidates(context,candidates.toList()); name=""; memberNo=""; symbol=""
                                     message="امیدوار محفوظ ہوگیا۔"
                                 }
-                            },modifier=Modifier.fillMaxWidth()) { Text("امیدوار محفوظ کریں") }
+                            },modifier=Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "امیدوار محفوظ کریں", "Save Candidate")) }
                         }
                     }
                 }
                 item {
                     Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment=Alignment.End) {
-                            Text("براہِ راست ووٹنگ", fontSize=18.sp, fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
-                            OutlinedTextField(filterYear,{filterYear=it},label={Text("انتخابی سال")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                            OutlinedTextField(filterOffice,{filterOffice=it},label={Text("جس عہدے پر ووٹ دینا ہے")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                            OutlinedTextField(voter,{voter=it},label={Text("ووٹر کا ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            Text(appText(LocalAppLanguage.current, "براہِ راست ووٹنگ", "Voting"), fontSize=18.sp, fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
+                            OutlinedTextField(filterYear,{filterYear=it},label={Text(appText(LocalAppLanguage.current, "انتخابی سال", "Election Year"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(filterOffice,{filterOffice=it},label={Text(appText(LocalAppLanguage.current, "جس عہدے پر ووٹ دینا ہے", "Office to Vote For"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(voter,{voter=it},label={Text(appText(LocalAppLanguage.current, "ووٹر کا ممبرشپ نمبر", "Voter Membership Number"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                             val options=candidates.filter { it.year==filterYear.trim() && it.office.equals(filterOffice.trim(),true) }
-                            Text("امیدوار اور انتخابی نشان", modifier=Modifier.fillMaxWidth(), color=Color(0xFF123D2B), fontWeight=FontWeight.Bold)
+                            Text(appText(LocalAppLanguage.current, "امیدوار اور انتخابی نشان", "Candidates and Symbols"), modifier=Modifier.fillMaxWidth(), color=Color(0xFF123D2B), fontWeight=FontWeight.Bold)
                             options.forEach { c ->
                                 Row(Modifier.fillMaxWidth().clickable { selectedCandidate=c.id }.padding(vertical=5.dp),
                                     verticalAlignment=Alignment.CenterVertically) {
@@ -159,13 +159,13 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                         selectedCandidate=""
                                     }
                                 }
-                            },modifier=Modifier.fillMaxWidth()) { Text("ووٹ جمع کریں") }
+                            },modifier=Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "ووٹ جمع کریں", "Submit Vote")) }
                             Text("ووٹنگ نوٹ: یہ ابتدائی مقامی ووٹنگ ہے؛ ووٹر کی اہلیت اور شناخت انتظامیہ ممبرشپ ریکارڈ سے لازماً جانچے۔", color=Color(0xFF8A5A12), fontSize=11.sp)
                         }
                     }
                 }
                 item {
-                    Text("انتخابی نتائج اور امیدواروں کی تاریخ", modifier=Modifier.fillMaxWidth(), fontSize=18.sp,
+                    Text(appText(LocalAppLanguage.current, "انتخابی نتائج اور امیدواروں کی تاریخ", "Election Results and Candidate History"), modifier=Modifier.fillMaxWidth(), fontSize=18.sp,
                         fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
                 }
                 items(candidates.sortedWith(compareByDescending<ElectionCandidate>{it.year}.thenBy{it.office})) { c ->
