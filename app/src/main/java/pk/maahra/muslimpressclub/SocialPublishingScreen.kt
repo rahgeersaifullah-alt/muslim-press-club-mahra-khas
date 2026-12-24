@@ -218,14 +218,24 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
                             parsedUrl?.scheme != "https" || parsedUrl.host.isNullOrBlank()) {
                             message = if (urdu) "نام، ممبرشپ نمبر، اکاؤنٹ نام اور درست HTTPS لنک درج کریں۔" else "Enter member name, membership number, account name and a valid HTTPS link."
                         } else {
-                            val updated = listOf(MemberSocialAccount(memberNo.trim(), memberName.trim(), platform, accountLabel.trim(), profileUrl.trim())) +
-                                accounts.filterNot { it.memberNo.equals(memberNo.trim(), true) && it.platform == platform }
-                            if (saveSocialAccounts(context, updated)) {
-                                accounts.clear(); accounts.addAll(updated)
-                                accountLabel = ""; profileUrl = ""
-                                message = if (urdu) "اکاؤنٹ کا لنک اسی ڈیوائس میں محفوظ ہوگیا؛ OAuth کنکشن ابھی فعال نہیں۔" else "Account link saved on this device; OAuth connection is not active."
+                            val newAccount = MemberSocialAccount(memberNo.trim(), memberName.trim(), platform, accountLabel.trim(), profileUrl.trim())
+                            val duplicate = accounts.any {
+                                it.memberNo.equals(newAccount.memberNo, true) &&
+                                    it.platform == newAccount.platform &&
+                                    it.profileUrl.equals(newAccount.profileUrl, true)
+                            }
+                            if (duplicate) {
+                                message = if (urdu) "یہی لنک پہلے سے محفوظ ہے؛ پرانا ریکارڈ برقرار رکھا گیا ہے۔" else "This exact link is already saved; the existing record was kept."
                             } else {
-                                message = if (urdu) "اکاؤنٹ لنک محفوظ نہیں ہوسکا؛ آپ کی درج کردہ معلومات برقرار ہیں۔ دوبارہ کوشش کریں۔" else "The account link could not be saved. Your entries are still here; please retry."
+                                // Keep previous links, including multiple pages on the same platform.
+                                val updated = listOf(newAccount) + accounts.toList()
+                                if (saveSocialAccounts(context, updated)) {
+                                    accounts.clear(); accounts.addAll(updated)
+                                    accountLabel = ""; profileUrl = ""
+                                    message = if (urdu) "نیا اکاؤنٹ لنک محفوظ ہوگیا؛ پہلے سے محفوظ لنکس بھی برقرار ہیں۔ OAuth کنکشن ابھی فعال نہیں۔" else "New account link saved; all previously saved links were preserved. OAuth connection is not active."
+                                } else {
+                                    message = if (urdu) "اکاؤنٹ لنک محفوظ نہیں ہوسکا؛ آپ کی درج کردہ معلومات برقرار ہیں۔ دوبارہ کوشش کریں۔" else "The account link could not be saved. Your entries are still here; please retry."
+                                }
                             }
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (urdu) "اکاؤنٹ لنک محفوظ کریں" else "Save account link") }
