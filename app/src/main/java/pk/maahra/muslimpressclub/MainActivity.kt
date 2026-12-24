@@ -200,6 +200,7 @@ fun Dashboard(onOpen: (ClubSection) -> Unit) {
         Text("مرکزی ڈیش بورڈ", modifier = Modifier.fillMaxWidth().padding(horizontal=18.dp), color=Ink, fontSize=22.sp, fontWeight=FontWeight.ExtraBold, textAlign=TextAlign.End)
         Text("ادارے کے تمام شعبوں اور ریکارڈ تک رسائی", modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=3.dp), color=Color(0xFF65766B), textAlign=TextAlign.End, fontSize=12.sp)
         LazyColumn(contentPadding=PaddingValues(14.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            item { InAppUpdateCard() }
             items(sections.chunked(2)) { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { onOpen(section) } }
