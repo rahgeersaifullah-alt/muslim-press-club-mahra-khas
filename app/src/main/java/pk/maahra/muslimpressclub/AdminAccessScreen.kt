@@ -157,7 +157,9 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                 }
             }
             Button(onClick = {
-                if (name.isBlank() || memberNo.isBlank() || authorizationNo.isBlank() || issuedOn.isBlank() || validUntil.isBlank() || reason.isBlank() || selected.isEmpty()) {
+                if (storageWarning != null) {
+                    message = "ڈیٹا کی خرابی دور ہونے تک نیا اجازت نامہ جاری نہیں کیا جاسکتا؛ موجودہ ریکارڈ محفوظ رکھا گیا ہے۔"
+                } else if (name.isBlank() || memberNo.isBlank() || authorizationNo.isBlank() || issuedOn.isBlank() || validUntil.isBlank() || reason.isBlank() || selected.isEmpty()) {
                     message = "تمام بنیادی تفصیلات، اجازت نامہ نمبر، وجہ، مدت اور کم از کم ایک شعبہ درج کریں۔"
                 } else if (!isValidGrantPeriod(issuedOn.trim(), validUntil.trim())) {
                     message = "اجراء اور اختتام کی تاریخ DD-MM-YYYY میں درست درج کریں؛ اختتام کی تاریخ اجراء سے پہلے نہیں ہوسکتی۔"
