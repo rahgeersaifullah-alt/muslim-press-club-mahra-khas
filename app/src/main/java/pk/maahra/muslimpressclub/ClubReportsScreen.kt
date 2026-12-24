@@ -42,7 +42,7 @@ private fun reportSnapshot(context:Context, section:String):ClubReportSnapshot {
     val lines= mutableListOf("Muslim Press Club Maahra Khas","Report generated: $date","")
     when(section) {
         "مالیات" -> {
-            val a=moduleArray("mpc_module_finance_v1","ledger")
+            val a=moduleArray("mpc_module_finance_v1","ledger_entries")
             var income=0L; var expense=0L
             for(i in 0 until a.length()){ val o=a.optJSONObject(i) ?: continue; val amount=o.optLong("amount"); if(o.optString("kind").contains("آمدن")) income+=amount else expense+=amount }
             lines.addAll(listOf("Finance Ledger","Entries: ${a.length()}","Income (PKR): $income","Expenses (PKR): $expense","Net balance (PKR): ${income-expense}"))
@@ -50,9 +50,9 @@ private fun reportSnapshot(context:Context, section:String):ClubReportSnapshot {
             for(i in 0 until a.length()){val o=a.optJSONObject(i) ?: continue; lines.add("${o.optString("date")} | ${o.optString("kind")} | ${o.optString("category")} | PKR ${o.optLong("amount")} | ${o.optString("party")}") }
         }
         "رسید بک" -> {
-            val a=moduleArray("mpc_module_receipts_v1","receipts")
+            val a=moduleArray("mpc_module_receipts_v1","receipt_entries")
             lines.addAll(listOf("Receipt Register","Receipts issued: ${a.length()}"))
-            for(i in 0 until a.length()){val o=a.optJSONObject(i) ?: continue; lines.add("${o.optString("receiptNo")} | ${o.optString("date")} | ${o.optString("payer")} | PKR ${o.optLong("amount")} | ${o.optString("status")}") }
+            for(i in 0 until a.length()){val o=a.optJSONObject(i) ?: continue; lines.add("${("MPC-" + o.optInt("number").toString().padStart(5, '0'))} | ${o.optString("date")} | ${o.optString("payer")} | PKR ${o.optLong("amount")} | ${o.optString("status")}") }
         }
         "اشتہارات" -> {
             val a=moduleArray("mpc_module_ads_v1","ad_contracts")
