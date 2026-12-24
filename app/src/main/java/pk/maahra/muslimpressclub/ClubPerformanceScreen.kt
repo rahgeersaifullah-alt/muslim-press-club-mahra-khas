@@ -50,36 +50,36 @@ fun ClubPerformanceScreen(context:Context,onBack:()->Unit){
  val ranking=entries.filter{it.approved}.groupBy{it.no}.map{(k,v)->Triple(k,v.first().name,v.sumOf{it.points})}.sortedByDescending{it.third}
  Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))){
   Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-   TextButton(onClick=onBack){Text("واپس",color=Color.White)};Spacer(Modifier.weight(1f));Text("اجلاس، ذمہ داریاں اور کارکردگی",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)
+   TextButton(onClick=onBack){Text(appText(LocalAppLanguage.current, "واپس", "Back"),color=Color.White)};Spacer(Modifier.weight(1f));Text(appText(LocalAppLanguage.current, "اجلاس، ذمہ داریاں اور کارکردگی", "Meetings, Responsibilities & Performance"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)
   }
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp),horizontalAlignment=Alignment.End){
    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)){
     Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.End){
-     Text("نئی کارکردگی انٹری",fontWeight=FontWeight.Bold,color=Color(0xFF123D2B),fontSize=17.sp)
-     OutlinedTextField(name,{name=it},label={Text("رکن کا نام")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(no,{no=it},label={Text("ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth())
+     Text(appText(LocalAppLanguage.current, "نئی کارکردگی انٹری", "New Performance Entry"),fontWeight=FontWeight.Bold,color=Color(0xFF123D2B),fontSize=17.sp)
+     OutlinedTextField(name,{name=it},label={Text(appText(LocalAppLanguage.current, "رکن کا نام", "Member Name"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(no,{no=it},label={Text(appText(LocalAppLanguage.current, "ممبرشپ نمبر", "Membership Number"))},modifier=Modifier.fillMaxWidth())
      var expanded by remember{mutableStateOf(false)}
      ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it},modifier=Modifier.fillMaxWidth()){
-      OutlinedTextField(value=kind,onValueChange={},readOnly=true,label={Text("کام / خبر کی نوعیت")},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
+      OutlinedTextField(value=kind,onValueChange={},readOnly=true,label={Text(appText(LocalAppLanguage.current, "کام / خبر کی نوعیت", "Work / News Type"))},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
       ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){kinds.forEach{k->DropdownMenuItem(text={Text(k)},onClick={kind=k;expanded=false})}}
      }
-     OutlinedTextField(title,{title=it},label={Text("خبر، تجویز یا ذمہ داری کا عنوان")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(date,{date=it},label={Text("تاریخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(detail,{detail=it},label={Text("تفصیل، لنک یا اجلاس کا حوالہ")},modifier=Modifier.fillMaxWidth(),minLines=2)
+     OutlinedTextField(title,{title=it},label={Text(appText(LocalAppLanguage.current, "خبر، تجویز یا ذمہ داری کا عنوان", "News, Proposal or Task Title"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(date,{date=it},label={Text(appText(LocalAppLanguage.current, "تاریخ YYYY-MM-DD", "Date YYYY-MM-DD"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(detail,{detail=it},label={Text(appText(LocalAppLanguage.current, "تفصیل، لنک یا اجلاس کا حوالہ", "Details, Link or Meeting Reference"))},modifier=Modifier.fillMaxWidth(),minLines=2)
      Text("بنیادی پوائنٹس: "+scoreFor(kind),modifier=Modifier.fillMaxWidth().padding(top=5.dp),fontWeight=FontWeight.Bold,color=Color(0xFF123D2B))
      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.End){
-      Checkbox(checked=approved,onCheckedChange={approved=it});Text("انتظامیہ نے تصدیق اور پوائنٹس منظور کیے")
+      Checkbox(checked=approved,onCheckedChange={approved=it});Text(appText(LocalAppLanguage.current, "انتظامیہ نے تصدیق اور پوائنٹس منظور کیے", "Verified and points approved by management"))
      }
      Button(onClick={
       if(name.isBlank()||no.isBlank()||title.isBlank()||date.isBlank())message="نام، ممبرشپ نمبر، عنوان اور تاریخ درج کریں۔"
       else if(approved&&!performanceMemberExists(context,no))message="منظوری سے پہلے رکن کا نمبر ممبران کے ریکارڈ میں ہونا ضروری ہے۔"
       else{entries.add(0,Contribution(System.currentTimeMillis().toString(),no.trim(),name.trim(),kind,title.trim(),date.trim(),detail.trim(),scoreFor(kind),approved));saveContributions(context,entries.toList());name="";no="";title="";date="";detail="";approved=false;message="کارکردگی انٹری محفوظ ہوگئی۔"}
-     },modifier=Modifier.fillMaxWidth()){Text("کارکردگی محفوظ کریں")}
+     },modifier=Modifier.fillMaxWidth()){Text(appText(LocalAppLanguage.current, "کارکردگی محفوظ کریں", "Save Performance"))}
     }
    }
-   Text("کارکردگی رینکنگ (صرف منظور شدہ پوائنٹس)",modifier=Modifier.fillMaxWidth().padding(top=12.dp),fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123D2B))
+   Text(appText(LocalAppLanguage.current, "کارکردگی رینکنگ (صرف منظور شدہ پوائنٹس)", "Performance Ranking (Approved Points Only)"),modifier=Modifier.fillMaxWidth().padding(top=12.dp),fontWeight=FontWeight.Bold,fontSize=17.sp,color=Color(0xFF123D2B))
    ranking.forEachIndexed{index,item->Card(Modifier.fillMaxWidth().padding(top=4.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically){Text(item.third.toString()+" پوائنٹس",fontWeight=FontWeight.Bold);Spacer(Modifier.weight(1f));Text((index+1).toString()+". "+item.second+" • "+item.first,fontWeight=FontWeight.Bold)}}}
-   OutlinedTextField(search,{search=it},label={Text("نام یا ممبرشپ نمبر سے تلاش")},modifier=Modifier.fillMaxWidth().padding(top=10.dp))
+   OutlinedTextField(search,{search=it},label={Text(appText(LocalAppLanguage.current, "نام یا ممبرشپ نمبر سے تلاش", "Search by Name or Membership Number"))},modifier=Modifier.fillMaxWidth().padding(top=10.dp))
    filtered.forEach{e->Card(Modifier.fillMaxWidth().padding(top=5.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.End){Text(e.name+" • "+e.no,fontWeight=FontWeight.Bold);Text(e.kind+" • "+e.title);Text(e.date+" • "+e.points+" پوائنٹس • "+if(e.approved)"منظور شدہ" else "زیرِ تصدیق",fontSize=11.sp,color=if(e.approved)Color(0xFF237447) else Color(0xFF8A5A12));if(e.detail.isNotBlank())Text(e.detail,fontSize=12.sp)}}}
    if(message.isNotBlank())Text(message,color=Color(0xFF123D2B),modifier=Modifier.padding(top=8.dp))
    Text("پوائنٹس انتظامیہ کی منظوری کے بعد ہی رینکنگ میں شمار ہوتے ہیں۔ یہ ابتدائی اسکورنگ ہے؛ حتمی معیار کلب کے منظور شدہ ضابطے کے مطابق ہونا چاہیے۔",color=Color(0xFF8A5A12),fontSize=11.sp,modifier=Modifier.padding(top=8.dp))
