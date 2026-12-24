@@ -50,6 +50,7 @@ private val sections = listOf(
     ClubSection("members","ممبران","ارکان اور ممبرشپ","👥", listOf("ممبر کا نام","ممبرشپ نمبر / رابطہ","عہدہ، حیثیت یا نوٹ")),
     ClubSection("elections","الیکشن و ووٹنگ","امیدوار، انتخابی نشان اور نتائج","🗳️", listOf("انتخابی سال","عہدہ / شعبہ","امیدوار اور نشان")),
     ClubSection("history_finance","عہدوں کی تاریخ و فیس","مدت وار عہدے، ماہانہ چندہ اور بقایاجات","📚", listOf("ممبرشپ نمبر","عہدہ یا ماہانہ فیس","مدت / مہینہ اور رقم")),
+    ClubSection("performance","اجلاس و کارکردگی","ذمہ داریاں، تجاویز اور منظور شدہ پوائنٹس","🏆", listOf("ممبرشپ نمبر","کام یا خبر کی نوعیت","تاریخ اور کارکردگی")),
     ClubSection("finance","مالیات","آمدن، اخراجات، بقایاجات","💳", listOf("مد / تفصیل","قسم: آمدن یا خرچ","رقم (روپے)")),
     ClubSection("receipts","رسید بک","وصولی اور ادائیگی رسیدیں","🧾", listOf("رسید / ادا کنندہ کا نام","مد اور ادائیگی کی تفصیل","رقم (روپے)")),
     ClubSection("ads","اشتہارات","اشتہار اور ادائیگیوں کا حساب","📢", listOf("ادارہ / اشتہار دہندہ","اشتہار اور ادائیگی کی تفصیل","رقم (روپے)")),
@@ -169,6 +170,7 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
             else if (selected!!.id == "elections") ElectionScreen(context, onBack = { selected = null })
             else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "performance") ClubPerformanceScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
