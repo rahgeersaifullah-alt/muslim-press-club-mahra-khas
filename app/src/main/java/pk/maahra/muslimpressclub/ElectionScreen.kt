@@ -137,7 +137,6 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                     ballots.contains(ballotKey) -> message="اس ووٹر کا اس عہدے کے لیے ووٹ پہلے درج ہو چکا ہے۔"
                                     else -> {
                                         val store=context.getSharedPreferences("club_elections_v1",Context.MODE_PRIVATE)
-                                        val votes=JSONArray(store.getString("vote_counts","{}") ?: "{}")
                                         val obj=try { JSONObject(store.getString("vote_counts","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
                                         obj.put(chosen.id,obj.optInt(chosen.id,0)+1)
                                         store.edit().putString("vote_counts",obj.toString()).apply()
