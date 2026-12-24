@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -134,6 +135,7 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
     var pendingDraftForRetry by remember { mutableStateOf<MemberSocialDraft?>(null) }
     val urdu = lang == AppLanguage.URDU
+    val clipboardManager = LocalClipboardManager.current
     val ownAccounts = accounts.filter { it.memberNo.equals(memberNo.trim(), true) && memberNo.isNotBlank() }
     val myDrafts = drafts.filter { it.memberNo.equals(postMemberNo.trim(), true) && postMemberNo.isNotBlank() }
 
@@ -179,17 +181,37 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
                         placeholder = { Text(if (urdu) "مثلاً مسلم پریس کلب ماہڑہ" else "e.g. Muslim Press Club Maahra") },
                         singleLine = true
                     )
+                    Text(
+                        if (urdu) "اکاؤنٹ کا اصل لنک درج کریں" else "Enter the actual account URL",
+                        modifier = Modifier.fillMaxWidth(),
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF123D2B)
+                    )
                     OutlinedTextField(
                         value = profileUrl,
                         onValueChange = { profileUrl = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(if (urdu) "یہاں سوشل میڈیا لنک پیسٹ کریں" else "Paste social media URL here") },
+                        label = { Text(if (urdu) "لنک یہاں لکھیں یا پیسٹ کریں" else "Type or paste the link here") },
                         placeholder = { Text("https://www.facebook.com/yourpage") },
-                        supportingText = { Text(if (urdu) "خانے کو دبائیں، پھر Paste منتخب کریں۔ لنک https:// سے شروع ہونا چاہیے۔" else "Tap this field and choose Paste. The link must start with https://.") },
+                        supportingText = { Text(if (urdu) "صرف https:// والا مکمل لنک قبول ہوگا۔" else "A complete https:// URL is required.") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         textStyle = TextStyle(textDirection = TextDirection.Ltr)
                     )
+                    OutlinedButton(
+                        onClick = {
+                            val copiedText = clipboardManager.getText()?.text?.trim().orEmpty()
+                            if (copiedText.isBlank()) {
+                                message = if (urdu) "کلپ بورڈ خالی ہے؛ پہلے لنک کاپی کریں۔" else "Clipboard is empty; copy a link first."
+                            } else {
+                                profileUrl = copiedText
+                                message = if (urdu) "کلپ بورڈ سے لنک فارم میں آگیا؛ محفوظ کرنے سے پہلے تصدیق کرلیں۔" else "Link pasted from clipboard; review it before saving."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (urdu) "کلپ بورڈ سے لنک پیسٹ کریں" else "Paste link from clipboard")
+                    }
                     Button(onClick = {
                         val parsedUrl = try { android.net.Uri.parse(profileUrl.trim()) } catch (_: Exception) { null }
                         if (memberNo.isBlank() || memberName.isBlank() || accountLabel.isBlank() ||
