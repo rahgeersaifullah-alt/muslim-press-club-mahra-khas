@@ -79,7 +79,11 @@ private fun wrapUrdu(text: String, paint: Paint, maxWidth: Float): List<String> 
     return out
 }
 
-private fun drawRtlText(canvas: Canvas, text: String, x: Float, y: Float, paint: Paint) {\n    if (text.isNotEmpty()) canvas.drawTextRun(text, 0, text.length, 0, text.length, x, y, true, paint)\n}\n\nprivate fun createTopicPdf(topic: GovernanceTopic): ByteArray {
+private fun drawRtlText(canvas: Canvas, text: String, x: Float, y: Float, paint: Paint) {
+    if (text.isNotEmpty()) canvas.drawTextRun(text, 0, text.length, 0, text.length, x, y, true, paint)
+}
+
+private fun createTopicPdf(topic: GovernanceTopic): ByteArray {
     val document = PdfDocument()
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(24, 61, 43); textSize = 18f; typeface = Typeface.create("sans-serif", Typeface.NORMAL); textAlign = Paint.Align.RIGHT }
     val titlePaint = Paint(paint).apply { textSize = 26f; typeface = Typeface.create("sans-serif", Typeface.BOLD) }
