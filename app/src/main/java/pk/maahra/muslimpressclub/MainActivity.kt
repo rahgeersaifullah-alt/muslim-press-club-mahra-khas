@@ -51,6 +51,7 @@ private val sections = listOf(
     ClubSection("elections","الیکشن و ووٹنگ","امیدوار، انتخابی نشان اور نتائج","🗳️", listOf("انتخابی سال","عہدہ / شعبہ","امیدوار اور نشان")),
     ClubSection("history_finance","عہدوں کی تاریخ و فیس","مدت وار عہدے، ماہانہ چندہ اور بقایاجات","📚", listOf("ممبرشپ نمبر","عہدہ یا ماہانہ فیس","مدت / مہینہ اور رقم")),
     ClubSection("performance","اجلاس و کارکردگی","ذمہ داریاں، تجاویز اور منظور شدہ پوائنٹس","🏆", listOf("ممبرشپ نمبر","کام یا خبر کی نوعیت","تاریخ اور کارکردگی")),
+    ClubSection("social_publishing","میری خبریں اور سوشل میڈیا","اپنے اکاؤنٹس، خبر کے مسودے اور ڈیجیٹل کارکردگی","📲", listOf("ممبرشپ نمبر","خبر کا عنوان اور متن","اپنے سوشل اکاؤنٹس")),
     ClubSection("attendance","اجلاس حاضری","حاضری، غیر حاضری اور تاخیر کے منٹس","🕒", listOf("اجلاس کا عنوان","ممبرشپ نمبر","مقررہ اور آمد کا وقت")),
     ClubSection("finance","مالیات","آمدن، اخراجات، بقایاجات","💳", listOf("مد / تفصیل","قسم: آمدن یا خرچ","رقم (روپے)")),
     ClubSection("receipts","رسید بک","وصولی اور ادائیگی رسیدیں","🧾", listOf("رسید / ادا کنندہ کا نام","مد اور ادائیگی کی تفصیل","رقم (روپے)")),
@@ -216,11 +217,14 @@ private fun loadRecords(context: Context, key: String): List<ClubRecord> {
     } catch (_: Exception) { emptyList() }
 }
 
-private fun saveRecords(context: Context, key: String, records: List<ClubRecord>) {
+private fun saveRecords(context: Context, key: String, records: List<ClubRecord>): Boolean = try {
+    val prefs = context.applicationContext.getSharedPreferences("club_records", Context.MODE_PRIVATE)
+    // Validate the existing value before replacing it, so malformed legacy data is never silently erased.
+    JSONArray(prefs.getString(key, "[]") ?: "[]")
     val array = JSONArray()
     records.forEach { r -> array.put(JSONObject().put("id",r.id).put("title",r.title).put("detail",r.detail).put("amount",r.amount)) }
-    context.getSharedPreferences("club_records", Context.MODE_PRIVATE).edit().putString(key,array.toString()).apply()
-}
+    prefs.edit().putString(key,array.toString()).commit()
+} catch (_: Exception) { false }
 
 @Composable
 fun ClubApp(context: Context) {
@@ -239,6 +243,7 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "elections") ElectionScreen(context, onBack = { selected = null })
             else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "performance") ClubPerformanceScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "social_publishing") SocialPublishingScreen(context, onBack = { selected = null })
             else if (selected!!.id == "attendance") ClubAttendanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "finance") FinanceLedgerScreen(context, onBack = { selected = null })
             else if (selected!!.id == "receipts") ReceiptBookScreen(context, onBack = { selected = null })
@@ -341,8 +346,8 @@ fun SectionCard(section: ClubSection, title: String = section.title, subtitle: S
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement=Arrangement.SpaceBetween, horizontalAlignment=Alignment.End) {
             Text(section.icon, fontSize=25.sp)
             Column(horizontalAlignment=Alignment.End) {
-                Text(section.title, color=Ink, fontWeight=FontWeight.Bold, fontSize=15.sp)
-                Text(section.subtitle, color=Color.Gray, fontSize=10.sp)
+                Text(title, color=Ink, fontWeight=FontWeight.Bold, fontSize=15.sp)
+                Text(subtitle, color=Color.Gray, fontSize=10.sp)
             }
         }
     }
@@ -373,14 +378,24 @@ private fun loadMemberProfiles(context: Context): List<MemberProfile> {
     } catch (_: Exception) { emptyList() }
 }
 
-private fun saveMemberProfiles(context: Context, profiles: List<MemberProfile>) {
-    val array = JSONArray()
-    profiles.forEach { profile ->
-        val fields = JSONArray()
-        profile.fields.forEach { fields.put(it) }
-        array.put(JSONObject().put("id", profile.id).put("fields", fields))
+private fun saveMemberProfiles(context: Context, profiles: List<MemberProfile>): Boolean {
+    return try {
+        val array = JSONArray()
+        profiles.forEach { profile ->
+            val fields = JSONArray()
+            profile.fields.forEach { fields.put(it) }
+            array.put(JSONObject().put("id", profile.id).put("fields", fields))
+        }
+        // commit() writes synchronously and reports disk-write failures. Do not
+        // show a success message or clear the form until this returns true.
+        context.applicationContext
+            .getSharedPreferences("club_members_v2", Context.MODE_PRIVATE)
+            .edit()
+            .putString("profiles", array.toString())
+            .commit()
+    } catch (_: Exception) {
+        false
     }
-    context.getSharedPreferences("club_members_v2", Context.MODE_PRIVATE).edit().putString("profiles", array.toString()).apply()
 }
 
 @Composable
@@ -412,10 +427,16 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
                     Button(onClick={
                         if(values[0].isBlank() || values[1].isBlank() || values[4].isBlank()) status="نام، ممبرشپ نمبر اور رپورٹ کا مہینہ درج کریں۔"
                         else {
-                            profiles.add(0, MemberProfile(System.currentTimeMillis().toString(), values.toList()))
-                            saveMemberProfiles(context, profiles.toList())
-                            repeat(values.size) { values[it]="" }
-                            status="ممبر کی ماہانہ پروفائل محفوظ ہوگئی۔"
+                            val newProfile = MemberProfile(System.currentTimeMillis().toString(), values.toList())
+                            val updatedProfiles = listOf(newProfile) + profiles.toList()
+                            if (saveMemberProfiles(context, updatedProfiles)) {
+                                profiles.add(0, newProfile)
+                                repeat(values.size) { values[it]="" }
+                                qrProfile = newProfile
+                                status="ممبر کی ماہانہ پروفائل محفوظ ہوگئی؛ ذاتی QR کوڈ تیار ہے۔"
+                            } else {
+                                status="ریکارڈ فون میں محفوظ نہیں ہوسکا۔ جگہ خالی کرکے دوبارہ کوشش کریں؛ درج شدہ معلومات فارم میں برقرار ہیں۔"
+                            }
                         }
                     }, modifier=Modifier.fillMaxWidth()) { Text("ممبر کی ماہانہ رپورٹ محفوظ کریں") }
                     if(status.isNotBlank()) Text(status, color=Navy, fontSize=12.sp)
@@ -442,14 +463,23 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
                                 }
                             }
                             Button(onClick={qrProfile=profile},modifier=Modifier.fillMaxWidth()){Text("اس ممبر کا QR کوڈ دکھائیں")}
-                            TextButton(onClick={profiles.remove(profile); saveMemberProfiles(context, profiles.toList()); expandedId=""; status="پروفائل حذف ہوگئی۔"}) { Text("یہ ماہانہ رپورٹ حذف کریں", color=Color(0xFFB3261E)) }
+                            TextButton(onClick={
+                                val updatedProfiles = profiles.filterNot { it.id == profile.id }
+                                if (saveMemberProfiles(context, updatedProfiles)) {
+                                    profiles.remove(profile)
+                                    expandedId=""
+                                    status="پروفائل حذف ہوگئی۔"
+                                } else {
+                                    status="حذف کرنے کی تبدیلی محفوظ نہیں ہوسکی؛ ریکارڈ برقرار ہے۔"
+                                }
+                            }) { Text("یہ ماہانہ رپورٹ حذف کریں", color=Color(0xFFB3261E)) }
                         }
                     }
                 }
             }
         }
     }
-    qrProfile?.let { profile -> MemberQrDialog(profile.fields.getOrNull(0).orEmpty(),profile.fields.getOrNull(1).orEmpty(),profile.id){qrProfile=null} }
+    qrProfile?.let { profile -> MemberQrDialog(context, profile.fields.getOrNull(0).orEmpty(),profile.fields.getOrNull(1).orEmpty(),profile.id){qrProfile=null} }
 }
 
 @Composable
@@ -483,8 +513,13 @@ fun RecordScreen(context: Context, section: ClubSection, onBack: () -> Unit) {
                         if(first.isBlank()) message="براہِ کرم پہلی ضروری تفصیل درج کریں۔"
                         else {
                             val item=ClubRecord(System.currentTimeMillis().toString(),first.trim(),second.trim(),third.trim())
-                            records.add(0,item); saveRecords(context,section.id,records.toList())
-                            first=""; second=""; third=""; message="ریکارڈ محفوظ ہو گیا۔"
+                            val updated = listOf(item) + records.toList()
+                            if (saveRecords(context,section.id,updated)) {
+                                records.add(0,item)
+                                first=""; second=""; third=""; message="ریکارڈ محفوظ ہو گیا۔"
+                            } else {
+                                message="ریکارڈ محفوظ نہیں ہوسکا؛ پرانا ڈیٹا برقرار ہے، دوبارہ کوشش کریں۔"
+                            }
                         }
                     },modifier=Modifier.fillMaxWidth()) { Text("ریکارڈ محفوظ کریں") }
                     if(message.isNotBlank()) Text(message,color=Navy,fontSize=12.sp)
@@ -500,7 +535,14 @@ fun RecordScreen(context: Context, section: ClubSection, onBack: () -> Unit) {
                             Text(record.title,color=Ink,fontWeight=FontWeight.Bold,fontSize=16.sp)
                             if(record.detail.isNotBlank()) Text(record.detail,color=Color.DarkGray,fontSize=13.sp,textAlign=TextAlign.End)
                             if(record.amount.isNotBlank()) Text(record.amount,color=Navy,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
-                            TextButton(onClick={records.remove(record);saveRecords(context,section.id,records.toList())}) { Text("ریکارڈ حذف کریں",color=Color(0xFFB3261E)) }
+                            TextButton(onClick={
+                                val updated = records.filterNot { it.id == record.id }
+                                if (saveRecords(context,section.id,updated)) {
+                                    records.remove(record); message="ریکارڈ حذف ہوگیا۔"
+                                } else {
+                                    message="حذف محفوظ نہیں ہوسکا؛ پرانا ریکارڈ برقرار ہے۔"
+                                }
+                            }) { Text("ریکارڈ حذف کریں",color=Color(0xFFB3261E)) }
                         }
                     }
                 }

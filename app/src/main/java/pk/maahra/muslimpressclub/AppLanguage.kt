@@ -2,6 +2,9 @@ package pk.maahra.muslimpressclub
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -38,11 +41,40 @@ fun appText(language: AppLanguage, urdu: String, english: String): String =
 fun AppLanguageSwitch() {
     val language = LocalAppLanguage.current
     val setLanguage = LocalSetAppLanguage.current
-    OutlinedButton(modifier = androidx.compose.ui.Modifier.height(32.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 0.dp), onClick = {
-        val next = if (language == AppLanguage.URDU) AppLanguage.ENGLISH else AppLanguage.URDU
-        setLanguage(next)
-    }) {
-        Text(if (language == AppLanguage.URDU) "English" else "اردو")
+    Row(
+        modifier = androidx.compose.ui.Modifier
+            .background(androidx.compose.ui.graphics.Color(0xFFE8EFEA), androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = appText(language, "زبان:", "Language:"),
+            style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+        )
+        if (language == AppLanguage.URDU) {
+            androidx.compose.material3.Button(
+                onClick = { setLanguage(AppLanguage.URDU) },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = androidx.compose.ui.Modifier.height(34.dp)
+            ) { Text("اردو") }
+            androidx.compose.material3.OutlinedButton(
+                onClick = { setLanguage(AppLanguage.ENGLISH) },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = androidx.compose.ui.Modifier.height(34.dp)
+            ) { Text("English") }
+        } else {
+            androidx.compose.material3.OutlinedButton(
+                onClick = { setLanguage(AppLanguage.URDU) },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = androidx.compose.ui.Modifier.height(34.dp)
+            ) { Text("اردو") }
+            androidx.compose.material3.Button(
+                onClick = { setLanguage(AppLanguage.ENGLISH) },
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                modifier = androidx.compose.ui.Modifier.height(34.dp)
+            ) { Text("English") }
+        }
     }
 }
 

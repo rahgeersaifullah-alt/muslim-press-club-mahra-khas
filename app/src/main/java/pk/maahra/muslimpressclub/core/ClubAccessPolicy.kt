@@ -29,6 +29,7 @@ object ClubAccessPolicy {
     private const val MEETINGS = "اجلاس اور نوٹس"
     private const val NEWS = "خبریں اور پریس ریلیز"
     private const val PERFORMANCE = "کارکردگی رپورٹس"
+    private const val SOCIAL_PUBLISHING = "سوشل میڈیا اور رکن کی خبریں"
     private const val ADMIN_SETTINGS = "تمام انتظامی ترتیبات"
 
     private data class Rule(val view: Set<String>, val write: Set<String>, val approve: Set<String> = emptySet())
@@ -45,6 +46,7 @@ object ClubAccessPolicy {
         "notices" to Rule(setOf(MEETINGS), setOf(MEETINGS)),
         "news" to Rule(setOf(NEWS), setOf(NEWS)),
         "performance" to Rule(setOf(PERFORMANCE), setOf(PERFORMANCE)),
+        "social_publishing" to Rule(setOf(SOCIAL_PUBLISHING), setOf(SOCIAL_PUBLISHING)),
         "reports" to Rule(setOf(PERFORMANCE, FINANCE_VIEW, MEMBER_VIEW, NEWS, ATTENDANCE, ELECTIONS), emptySet()),
         "office" to Rule(setOf(ADMIN_SETTINGS), emptySet()),
         "activities" to Rule(setOf(MEETINGS, NEWS), setOf(MEETINGS, NEWS)),

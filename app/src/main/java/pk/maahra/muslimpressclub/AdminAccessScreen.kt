@@ -26,7 +26,7 @@ private val accessAreas = listOf(
     "ممبران کا ریکارڈ دیکھنا", "ممبر شامل / ترمیم کرنا", "ممبرشپ منظوری",
     "حاضری اور QR اسکین", "مالیات اور واجبات دیکھنا", "رسید بنانا",
     "مالی ریکارڈ میں ترمیم", "انتخابات اور نتائج", "اجلاس اور نوٹس",
-    "خبریں اور پریس ریلیز", "کارکردگی رپورٹس", "تمام انتظامی ترتیبات"
+    "خبریں اور پریس ریلیز", "کارکردگی رپورٹس", "سوشل میڈیا اور رکن کی خبریں", "تمام انتظامی ترتیبات"
 )
 
 private data class LocalAdminGrant(
@@ -62,6 +62,19 @@ private fun loadLocalGrants(context: Context): List<LocalAdminGrant> {
             )
         }
     } catch (_: Exception) { emptyList() }
+}
+
+private fun localGrantStorageWarning(context: Context): String? {
+    val prefs = context.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
+    return try {
+        val grants = JSONArray(prefs.getString("grants", "[]") ?: "[]")
+        val audit = JSONArray(prefs.getString("audit_log", "[]") ?: "[]")
+        for (index in 0 until grants.length()) grants.getJSONObject(index)
+        for (index in 0 until audit.length()) audit.getJSONObject(index)
+        null
+    } catch (_: Exception) {
+        "محفوظ شدہ اجازت ناموں یا آڈٹ لاگ میں ڈیٹا کی خرابی ہے۔ حفاظت کے لیے نیا ریکارڈ یا ترمیم روک دی گئی ہے؛ پرانا ڈیٹا خودکار طور پر حذف نہیں کیا گیا۔ پہلے بیک اَپ یا بحالی کے ذریعے جانچ کریں۔"
+    }
 }
 
 private fun saveLocalGrants(context: Context, grants: List<LocalAdminGrant>) {
@@ -102,6 +115,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
     val selected = remember { mutableStateListOf<String>() }
     var message by remember { mutableStateOf("") }
     var showAudit by remember { mutableStateOf(false) }
+    var storageWarning by remember { mutableStateOf(localGrantStorageWarning(context)) }
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,6 +127,12 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
+            if (storageWarning != null) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE8E6))) {
+                    Text(storageWarning!!, Modifier.padding(12.dp).fillMaxWidth(), color = Color(0xFF9B1C1C), fontSize = 12.sp, textAlign = TextAlign.End)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF4D8))) {
                 Text(
                     "یہ سپر ایڈمن کے زیرِ انتظام مقامی اجازت نامہ رجسٹر ہے۔ اس مرحلے میں اجازتوں کا ریکارڈ، منظوری کی تفصیل اور منسوخی محفوظ ہوتی ہے؛ الگ ایڈمن لاگ اِن اور ہر ماڈیول پر اجازت نافذ کرنے کا مرحلہ ابھی باقی ہے۔",
@@ -137,7 +157,9 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                 }
             }
             Button(onClick = {
-                if (name.isBlank() || memberNo.isBlank() || authorizationNo.isBlank() || issuedOn.isBlank() || validUntil.isBlank() || reason.isBlank() || selected.isEmpty()) {
+                if (storageWarning != null) {
+                    message = "ڈیٹا کی خرابی دور ہونے تک نیا اجازت نامہ جاری نہیں کیا جاسکتا؛ موجودہ ریکارڈ محفوظ رکھا گیا ہے۔"
+                } else if (name.isBlank() || memberNo.isBlank() || authorizationNo.isBlank() || issuedOn.isBlank() || validUntil.isBlank() || reason.isBlank() || selected.isEmpty()) {
                     message = "تمام بنیادی تفصیلات، اجازت نامہ نمبر، وجہ، مدت اور کم از کم ایک شعبہ درج کریں۔"
                 } else if (!isValidGrantPeriod(issuedOn.trim(), validUntil.trim())) {
                     message = "اجراء اور اختتام کی تاریخ DD-MM-YYYY میں درست درج کریں؛ اختتام کی تاریخ اجراء سے پہلے نہیں ہوسکتی۔"
@@ -151,6 +173,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                     if (saveGrantAndAudit(context, updated, "ISSUED", grant)) {
                         grants.clear()
                         grants.addAll(updated)
+                        storageWarning = null
                         name = ""; memberNo = ""; authorizationNo = ""; validUntil = ""; reason = ""; selected.clear()
                         message = "اجازت نامہ محفوظ ہوگیا اور آڈٹ ریکارڈ درج ہوگیا۔"
                     } else message = "اجازت نامہ محفوظ نہیں ہو سکا؛ موجودہ فہرست تبدیل نہیں کی گئی۔"
@@ -209,7 +232,31 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
 }
 
 private fun saveGrantAndAudit(context: Context, grants: List<LocalAdminGrant>, event: String, grant: LocalAdminGrant): Boolean {
-    val prefs = context.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
+    val prefs = context.applicationContext.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
+    // Fail closed: never replace either stored register if legacy JSON is unreadable.
+    // In particular, do not silently turn a damaged audit log into an empty one.
+    val existingGrants = try {
+        JSONArray(prefs.getString("grants", "[]") ?: "[]")
+    } catch (_: Exception) {
+        return false
+    }
+    val log = try {
+        JSONArray(prefs.getString("audit_log", "[]") ?: "[]")
+    } catch (_: Exception) {
+        return false
+    }
+    // Validate every row too; a syntactically valid array with invalid row types
+    // must not be treated as an empty register and then overwritten.
+    try {
+        for (index in 0 until existingGrants.length()) existingGrants.getJSONObject(index)
+        for (index in 0 until log.length()) log.getJSONObject(index)
+    } catch (_: Exception) {
+        return false
+    }
+    // Reject duplicate IDs rather than writing an ambiguous grant history.
+    val ids = grants.map { it.id }
+    if (ids.size != ids.toSet().size) return false
+
     val array = JSONArray()
     grants.forEach { item ->
         val permissions = JSONArray()
@@ -218,7 +265,6 @@ private fun saveGrantAndAudit(context: Context, grants: List<LocalAdminGrant>, e
             .put("permissions", permissions).put("validUntil", item.validUntil).put("authorizationNo", item.authorizationNo)
             .put("issuedOn", item.issuedOn).put("reason", item.reason).put("revoked", item.revoked).put("revokedOn", item.revokedOn))
     }
-    val log = try { JSONArray(prefs.getString("audit_log", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
     log.put(JSONObject().put("event", event).put("grantId", grant.id).put("name", grant.name)
         .put("authorizationNo", grant.authorizationNo).put("at", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())))
     return prefs.edit().putString("grants", array.toString()).putString("audit_log", log.toString()).commit()

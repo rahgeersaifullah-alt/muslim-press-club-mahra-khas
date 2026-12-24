@@ -26,6 +26,7 @@ object ClubModuleRegistry {
         ClubModule("elections", "انتخابات", "امیدوار، عہدے، انتخابی نشان، ووٹنگ اور نتائج"),
         ClubModule("history_finance", "عہدوں کی تاریخ و فیس", "مدت وار عہدے، فیس اور بقایاجات"),
         ClubModule("performance", "کارکردگی", "ذمہ داریاں، سرگرمیاں اور منظور شدہ کارکردگی"),
+        ClubModule("social_publishing", "میری خبریں اور سوشل میڈیا", "اپنے اکاؤنٹس کے لنکس، خبر کے مسودے اور ڈیجیٹل کارکردگی"),
         ClubModule("attendance", "حاضری", "اجلاس، حاضری، تاخیر اور QR ریکارڈ"),
         ClubModule("finance", "مالیات", "آمدن، اخراجات، فنڈز اور مالیاتی کھاتہ", "finance"),
         ClubModule("receipts", "رسید بک", "نمبر وار رسیدیں، وصولی اور منسوخی کا ریکارڈ", "receipts"),
