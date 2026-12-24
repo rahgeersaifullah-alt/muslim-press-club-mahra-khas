@@ -63,6 +63,13 @@ private fun isRegisteredMember(context: Context, memberNo: String): Boolean {
     } catch (_: Exception) { false }
 }
 
+private fun hashedBallotKey(year: String, office: String, memberNo: String): String {
+    val raw = "${year.trim()}|${office.trim().lowercase()}|${memberNo.trim().lowercase()}"
+    val digest = java.security.MessageDigest.getInstance("SHA-256")
+        .digest(raw.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { "%02x".format(it) }
+}
+
 private fun writeBallots(context: Context, ballots: Set<String>) {
     val a=JSONArray(); ballots.forEach { a.put(it) }
     context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).edit()
@@ -142,13 +149,14 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             }
                             Button(onClick={
                                 val chosen=options.firstOrNull { it.id==selectedCandidate }
-                                val ballotKey="${filterYear.trim()}|${filterOffice.trim().lowercase()}|${voter.trim()}"
+                                val legacyBallotKey="${filterYear.trim()}|${filterOffice.trim().lowercase()}|${voter.trim()}"
+                                val ballotKey=hashedBallotKey(filterYear,filterOffice,voter)
                                 when {
                                     voter.isBlank() -> message="ووٹر کا ممبرشپ نمبر درج کریں۔"
                                     !isRegisteredMember(context, voter) -> message="یہ ممبرشپ نمبر ممبران کے ریکارڈ میں نہیں ملا؛ ووٹ محفوظ نہیں کیا گیا۔"
                                     options.isEmpty() -> message="اس سال اور عہدے کے امیدوار پہلے درج کریں۔"
                                     chosen==null -> message="براہِ کرم امیدوار منتخب کریں۔"
-                                    ballots.contains(ballotKey) -> message="اس ووٹر کا اس عہدے کے لیے ووٹ پہلے درج ہو چکا ہے۔"
+                                    (ballots.contains(ballotKey) || ballots.contains(legacyBallotKey)) -> message="اس ووٹر کا اس عہدے کے لیے ووٹ پہلے درج ہو چکا ہے۔"
                                     else -> {
                                         val store=context.getSharedPreferences("club_elections_v1",Context.MODE_PRIVATE)
                                         val obj=try { JSONObject(store.getString("vote_counts","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
