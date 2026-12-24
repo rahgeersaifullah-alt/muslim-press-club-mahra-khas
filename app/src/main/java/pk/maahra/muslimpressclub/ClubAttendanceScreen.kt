@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 private data class AttendanceEntry(val id:String,val meeting:String,val date:String,val memberNo:String,val memberName:String,val status:String,val scheduled:String,val arrival:String,val lateMinutes:Int,val notes:String)
@@ -38,6 +39,20 @@ private fun attendanceMemberName(context:Context,number:String):String? = try {
  (0 until a.length()).firstNotNullOfOrNull { i ->
   val fields=a.getJSONObject(i).optJSONArray("fields")
   if(fields!=null && fields.length()>1 && fields.optString(1).trim().equals(number.trim(),true)) fields.optString(0).trim().takeIf{it.isNotEmpty()} else null
+ }
+} catch(_:Exception){null}
+
+private fun attendanceMemberFromQr(context:Context,payload:String):Pair<String,String>? = try {
+ if(!payload.startsWith("MPCMK:1:")) null else {
+  val profileId=payload.removePrefix("MPCMK:1:")
+  val a=JSONArray(context.getSharedPreferences("club_members_v2",Context.MODE_PRIVATE).getString("profiles","[]") ?: "[]")
+  (0 until a.length()).firstNotNullOfOrNull { i ->
+   val o=a.getJSONObject(i)
+   if(o.optString("id")==profileId) {
+    val fields=o.optJSONArray("fields")
+    if(fields!=null && fields.length()>1) fields.optString(1).trim().takeIf{it.isNotEmpty()}?.let{number->number to fields.optString(0).trim()} else null
+   } else null
+  }
  }
 } catch(_:Exception){null}
 
@@ -76,6 +91,11 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
      OutlinedTextField(memberNo,{memberNo=it},label={Text("ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth())
      val memberName=attendanceMemberName(context,memberNo)
      Text(if(memberNo.isBlank())"ممبرشپ نمبر درج کریں" else if(memberName!=null)"رجسٹرڈ رکن: "+memberName else "یہ نمبر ممبران کے ریکارڈ میں موجود نہیں",modifier=Modifier.fillMaxWidth(),color=if(memberName==null&&memberNo.isNotBlank())Color(0xFFB3261E)else Color(0xFF237447),fontSize=12.sp)
+     QrAttendanceScanner(context){ payload ->
+      val found=attendanceMemberFromQr(context,payload)
+      if(found==null) message="یہ QR کوڈ کلب کے کسی رجسٹرڈ ممبر کا نہیں ہے۔"
+      else { memberNo=found.first; date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()); arrival=SimpleDateFormat("HH:mm",Locale.US).format(Date()); status="حاضر"; message="QR تصدیق ہوگئی: "+found.second+"؛ وقت خود درج ہوگیا۔" }
+     }
      OutlinedTextField(scheduled,{scheduled=it},label={Text("اجلاس کا مقررہ وقت (24 گھنٹے، HH:mm)")},modifier=Modifier.fillMaxWidth())
      ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it},modifier=Modifier.fillMaxWidth()){
       OutlinedTextField(value=status,onValueChange={},readOnly=true,label={Text("حاضری کی کیفیت")},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
