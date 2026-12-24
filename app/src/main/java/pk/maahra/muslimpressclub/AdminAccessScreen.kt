@@ -64,6 +64,19 @@ private fun loadLocalGrants(context: Context): List<LocalAdminGrant> {
     } catch (_: Exception) { emptyList() }
 }
 
+private fun localGrantStorageWarning(context: Context): String? {
+    val prefs = context.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
+    return try {
+        val grants = JSONArray(prefs.getString("grants", "[]") ?: "[]")
+        val audit = JSONArray(prefs.getString("audit_log", "[]") ?: "[]")
+        for (index in 0 until grants.length()) grants.getJSONObject(index)
+        for (index in 0 until audit.length()) audit.getJSONObject(index)
+        null
+    } catch (_: Exception) {
+        "محفوظ شدہ اجازت ناموں یا آڈٹ لاگ میں ڈیٹا کی خرابی ہے۔ حفاظت کے لیے نیا ریکارڈ یا ترمیم روک دی گئی ہے؛ پرانا ڈیٹا خودکار طور پر حذف نہیں کیا گیا۔ پہلے بیک اَپ یا بحالی کے ذریعے جانچ کریں۔"
+    }
+}
+
 private fun saveLocalGrants(context: Context, grants: List<LocalAdminGrant>) {
     val array = JSONArray()
     grants.forEach { grant ->
@@ -102,6 +115,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
     val selected = remember { mutableStateListOf<String>() }
     var message by remember { mutableStateOf("") }
     var showAudit by remember { mutableStateOf(false) }
+    var storageWarning by remember { mutableStateOf(localGrantStorageWarning(context)) }
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,6 +127,12 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
+            if (storageWarning != null) {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE8E6))) {
+                    Text(storageWarning!!, Modifier.padding(12.dp).fillMaxWidth(), color = Color(0xFF9B1C1C), fontSize = 12.sp, textAlign = TextAlign.End)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF4D8))) {
                 Text(
                     "یہ سپر ایڈمن کے زیرِ انتظام مقامی اجازت نامہ رجسٹر ہے۔ اس مرحلے میں اجازتوں کا ریکارڈ، منظوری کی تفصیل اور منسوخی محفوظ ہوتی ہے؛ الگ ایڈمن لاگ اِن اور ہر ماڈیول پر اجازت نافذ کرنے کا مرحلہ ابھی باقی ہے۔",
@@ -151,6 +171,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                     if (saveGrantAndAudit(context, updated, "ISSUED", grant)) {
                         grants.clear()
                         grants.addAll(updated)
+                        storageWarning = null
                         name = ""; memberNo = ""; authorizationNo = ""; validUntil = ""; reason = ""; selected.clear()
                         message = "اجازت نامہ محفوظ ہوگیا اور آڈٹ ریکارڈ درج ہوگیا۔"
                     } else message = "اجازت نامہ محفوظ نہیں ہو سکا؛ موجودہ فہرست تبدیل نہیں کی گئی۔"
