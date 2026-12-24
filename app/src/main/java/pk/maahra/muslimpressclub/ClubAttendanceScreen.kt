@@ -1,6 +1,7 @@
 package pk.maahra.muslimpressclub
 
 import android.content.Context
+import android.content.Intent
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.foundation.background
@@ -21,16 +22,16 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private data class AttendanceEntry(val id:String,val meeting:String,val date:String,val memberNo:String,val memberName:String,val status:String,val scheduled:String,val arrival:String,val lateMinutes:Int,val notes:String)
+private data class AttendanceEntry(val id:String,val meeting:String,val date:String,val memberNo:String,val memberName:String,val status:String,val scheduled:String,val arrival:String,val lateMinutes:Int,val notes:String,val durationMinutes:Int=60,val fineAmount:Double=0.0)
 
 private fun readAttendance(context:Context):List<AttendanceEntry> = try {
  val a=JSONArray(context.getSharedPreferences("club_attendance_v1",Context.MODE_PRIVATE).getString("entries","[]") ?: "[]")
- (0 until a.length()).map { i -> val o=a.getJSONObject(i); AttendanceEntry(o.optString("id"),o.optString("meeting"),o.optString("date"),o.optString("memberNo"),o.optString("memberName"),o.optString("status"),o.optString("scheduled"),o.optString("arrival"),o.optInt("lateMinutes"),o.optString("notes")) }
+ (0 until a.length()).map { i -> val o=a.getJSONObject(i); AttendanceEntry(o.optString("id"),o.optString("meeting"),o.optString("date"),o.optString("memberNo"),o.optString("memberName"),o.optString("status"),o.optString("scheduled"),o.optString("arrival"),o.optInt("lateMinutes"),o.optString("notes"),o.optInt("durationMinutes",60),o.optDouble("fineAmount",0.0)) }
 } catch(_:Exception){ emptyList() }
 
 private fun saveAttendance(context:Context,entries:List<AttendanceEntry>){
  val a=JSONArray()
- entries.forEach { e -> a.put(JSONObject().put("id",e.id).put("meeting",e.meeting).put("date",e.date).put("memberNo",e.memberNo).put("memberName",e.memberName).put("status",e.status).put("scheduled",e.scheduled).put("arrival",e.arrival).put("lateMinutes",e.lateMinutes).put("notes",e.notes)) }
+ entries.forEach { e -> a.put(JSONObject().put("id",e.id).put("meeting",e.meeting).put("date",e.date).put("memberNo",e.memberNo).put("memberName",e.memberName).put("status",e.status).put("scheduled",e.scheduled).put("arrival",e.arrival).put("lateMinutes",e.lateMinutes).put("notes",e.notes).put("durationMinutes",e.durationMinutes).put("fineAmount",e.fineAmount)) }
  context.getSharedPreferences("club_attendance_v1",Context.MODE_PRIVATE).edit().putString("entries",a.toString()).apply()
 }
 
@@ -69,13 +70,14 @@ private fun attendanceMinutes(value:String):Int? = try {
 fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
  val entries=remember{mutableStateListOf<AttendanceEntry>().also{it.addAll(readAttendance(context))}}
  var meeting by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var memberNo by remember{mutableStateOf("")}
- var scheduled by remember{mutableStateOf("10:00")};var arrival by remember{mutableStateOf("")};var status by remember{mutableStateOf("حاضر")}
+ var scheduled by remember{mutableStateOf("10:00")};var duration by remember{mutableStateOf("90")};var arrival by remember{mutableStateOf("")};var status by remember{mutableStateOf("حاضر")}
  var notes by remember{mutableStateOf("")};var search by remember{mutableStateOf("")};var message by remember{mutableStateOf("")};var expanded by remember{mutableStateOf(false)}
  val statuses=listOf("حاضر","غیر حاضر","رخصت")
  val filtered=entries.filter{search.isBlank()||it.meeting.contains(search,true)||it.memberNo.contains(search,true)||it.memberName.contains(search,true)||it.date.contains(search,true)}
  val present=filtered.count{it.status=="حاضر"};val absent=filtered.count{it.status=="غیر حاضر"};val leave=filtered.count{it.status=="رخصت"}
  val scheduledMinutes=attendanceMinutes(scheduled);val arrivalMinutes=attendanceMinutes(arrival)
- val late=if(status=="حاضر"&&scheduledMinutes!=null&&arrivalMinutes!=null)(arrivalMinutes-scheduledMinutes).coerceAtLeast(0) else 0
+ val durationMinutes=duration.toIntOrNull()?.takeIf{it>0};val late=if(status=="حاضر"&&scheduledMinutes!=null&&arrivalMinutes!=null&&durationMinutes!=null)(arrivalMinutes-scheduledMinutes).coerceAtLeast(0).coerceAtMost(durationMinutes) else 0
+ val fine=when{status=="غیر حاضر"->300.0;status=="رخصت"->0.0;durationMinutes==null->0.0;else->(300.0*late/durationMinutes).coerceIn(0.0,300.0)}
  Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))){
   Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
    TextButton(onClick=onBack){Text("واپس",color=Color.White)};Spacer(Modifier.weight(1f));Text("اجلاس حاضری اور تاخیر",color=Color.White,fontWeight=FontWeight.Bold,fontSize=18.sp)
@@ -85,6 +87,12 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
     Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.End){
      Text("حاضری درج کریں",color=Color(0xFF123D2B),fontWeight=FontWeight.Bold,fontSize=17.sp)
      OutlinedTextField(meeting,{meeting=it},label={Text("اجلاس / میٹنگ کا عنوان")},modifier=Modifier.fillMaxWidth())
+     OutlinedButton(onClick={
+      val mins=duration.toIntOrNull()
+      if(meeting.isBlank()||date.isBlank()||attendanceMinutes(scheduled)==null||mins==null||mins<=0) message="نوٹیفکیشن کے لیے عنوان، تاریخ، درست وقت اور دورانیہ درج کریں۔"
+      else { val endTotal=(attendanceMinutes(scheduled)!!+mins)%1440; val end=String.format(Locale.US,"%02d:%02d",endTotal/60,endTotal%60); val text="مسلم پریس کلب ماہڑہ خاص\nاجلاس: $meeting\nتاریخ: $date\nآغاز: $scheduled\nاختتام: $end\nدورانیہ: $mins منٹ\nوقت پر تشریف لائیں۔ مکمل غیر حاضری پر 300 روپے اور تاخیر پر 300 روپے کو اجلاس کے دورانیے کے تناسب سے جرمانہ ہوگا۔ ماہانہ ممبرشپ فیس الگ ہے۔"; val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text); context.startActivity(Intent.createChooser(send,"اجلاس کا نوٹیفکیشن شیئر کریں")) }
+     },modifier=Modifier.fillMaxWidth()){Text("اجلاس کا نوٹیفکیشن تیار / شیئر کریں")}
+
      OutlinedTextField(date,{date=it},label={Text("تاریخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(memberNo,{memberNo=it},label={Text("ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth())
      val memberName=attendanceMemberName(context,memberNo)
@@ -95,21 +103,23 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
       else { memberNo=found.first; date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()); arrival=SimpleDateFormat("HH:mm",Locale.US).format(Date()); status="حاضر"; message="QR تصدیق ہوگئی: "+found.second+"؛ وقت خود درج ہوگیا۔" }
      }
      OutlinedTextField(scheduled,{scheduled=it},label={Text("اجلاس کا مقررہ وقت (24 گھنٹے، HH:mm)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(duration,{duration=it.filter{ch->ch.isDigit()}},label={Text("اجلاس کا دورانیہ منٹس میں (مثلاً 60، 90، 120)")},modifier=Modifier.fillMaxWidth())
      ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it},modifier=Modifier.fillMaxWidth()){
       OutlinedTextField(value=status,onValueChange={},readOnly=true,label={Text("حاضری کی کیفیت")},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
       ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){statuses.forEach{s->DropdownMenuItem(text={Text(s)},onClick={status=s;expanded=false})}}
      }
      OutlinedTextField(arrival,{arrival=it},label={Text("آمد کا وقت (HH:mm، اگر حاضر ہوں)")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(notes,{notes=it},label={Text("نوٹس / غیر حاضری کی وجہ")},modifier=Modifier.fillMaxWidth(),minLines=2)
-     Text("حساب شدہ تاخیر: "+late+" منٹ",modifier=Modifier.fillMaxWidth(),color=Color(0xFF8A6A22),fontWeight=FontWeight.Bold)
+     Text("حساب شدہ تاخیر: "+late+" منٹ • متوقع جرمانہ: "+String.format(Locale.US,"%.2f",fine)+" روپے",modifier=Modifier.fillMaxWidth(),color=Color(0xFF8A6A22),fontWeight=FontWeight.Bold)
      Button(onClick={
       val name=attendanceMemberName(context,memberNo)
       when{
        meeting.isBlank()||date.isBlank()||memberNo.isBlank()->message="اجلاس، تاریخ اور ممبرشپ نمبر ضروری ہیں۔"
        name==null->message="صرف رجسٹرڈ ممبر کا درست نمبر درج کریں۔"
        status=="حاضر"&&(scheduledMinutes==null||arrivalMinutes==null)->message="مقررہ اور آمد کا وقت HH:mm کی درست شکل میں درج کریں۔"
+       durationMinutes==null->message="اجلاس کا دورانیہ منٹس میں درست درج کریں۔"
        entries.any{it.meeting.equals(meeting.trim(),true)&&it.date==date.trim()&&it.memberNo.equals(memberNo.trim(),true)}->message="اس اجلاس میں اس رکن کی حاضری پہلے درج ہے۔"
-       else->{entries.add(0,AttendanceEntry(System.currentTimeMillis().toString(),meeting.trim(),date.trim(),memberNo.trim(),name,status,scheduled.trim(),arrival.trim(),late,notes.trim()));saveAttendance(context,entries.toList());memberNo="";arrival="";notes="";message="حاضری محفوظ ہوگئی۔"}
+       else->{entries.add(0,AttendanceEntry(System.currentTimeMillis().toString(),meeting.trim(),date.trim(),memberNo.trim(),name,status,scheduled.trim(),arrival.trim(),late,notes.trim(),durationMinutes!!,fine));saveAttendance(context,entries.toList());memberNo="";arrival="";notes="";message="حاضری محفوظ ہوگئی۔"}
       }
      },modifier=Modifier.fillMaxWidth()){Text("حاضری محفوظ کریں")}
      if(message.isNotBlank())Text(message,modifier=Modifier.fillMaxWidth(),color=Color(0xFF123D2B))
@@ -121,7 +131,8 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
     items(filtered,key={it.id}){e->Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)){
      Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.End){
       Text(e.meeting+" • "+e.date,fontWeight=FontWeight.Bold,color=Color(0xFF123D2B));Text(e.memberName+" • "+e.memberNo+" • "+e.status)
-      Text("مقررہ: "+e.scheduled+" • آمد: "+(e.arrival.ifBlank{"—"})+" • تاخیر: "+e.lateMinutes+" منٹ",fontSize=12.sp)
+      Text("مقررہ: "+e.scheduled+" • دورانیہ: "+e.durationMinutes+" منٹ • آمد: "+(e.arrival.ifBlank{"—"})+" • تاخیر: "+e.lateMinutes+" منٹ",fontSize=12.sp)
+      Text("اجلاس جرمانہ: "+String.format(Locale.US,"%.2f",e.fineAmount)+" روپے",fontWeight=FontWeight.Bold,color=Color(0xFFB3261E))
       if(e.notes.isNotBlank())Text(e.notes,fontSize=12.sp,color=Color.Gray)
       TextButton(onClick={entries.remove(e);saveAttendance(context,entries.toList())}){Text("یہ حاضری حذف کریں",color=Color(0xFFB3261E))}
      }
