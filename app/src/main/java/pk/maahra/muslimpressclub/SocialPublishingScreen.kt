@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -154,14 +158,38 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
                     OutlinedTextField(memberNo, { memberNo = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (urdu) "ممبرشپ نمبر" else "Membership number") }, singleLine = true)
                     var expanded by remember { mutableStateOf(false) }
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(platform, {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(),
-                            label = { Text(if (urdu) "پلیٹ فارم" else "Platform") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) })
+                        OutlinedTextField(
+                        value = platform,
+                        onValueChange = {},
+                        readOnly = true,
+                        modifier = Modifier.menuAnchor().fillMaxWidth(),
+                        label = { Text(if (urdu) "پلیٹ فارم منتخب کریں" else "Choose platform") },
+                        supportingText = { Text(if (urdu) "یہاں صرف Facebook، Instagram وغیرہ منتخب کریں؛ لنک نیچے والے خانے میں پیسٹ کریں۔" else "Choose Facebook, Instagram, etc. here; paste the URL in the field below.") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }
+                    )
                         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             platforms.forEach { p -> DropdownMenuItem(text = { Text(p) }, onClick = { platform = p; expanded = false }) }
                         }
                     }
-                    OutlinedTextField(accountLabel, { accountLabel = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (urdu) "اکاؤنٹ / پیج کا نام" else "Account / Page name") }, singleLine = true)
-                    OutlinedTextField(profileUrl, { profileUrl = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (urdu) "پروفائل یا چینل کا لنک" else "Profile or channel URL") }, singleLine = true)
+                    OutlinedTextField(
+                        value = accountLabel,
+                        onValueChange = { accountLabel = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (urdu) "اکاؤنٹ / پیج کا نام لکھیں" else "Enter account / Page name") },
+                        placeholder = { Text(if (urdu) "مثلاً مسلم پریس کلب ماہڑہ" else "e.g. Muslim Press Club Maahra") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = profileUrl,
+                        onValueChange = { profileUrl = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (urdu) "یہاں سوشل میڈیا لنک پیسٹ کریں" else "Paste social media URL here") },
+                        placeholder = { Text("https://www.facebook.com/yourpage") },
+                        supportingText = { Text(if (urdu) "خانے کو دبائیں، پھر Paste منتخب کریں۔ لنک https:// سے شروع ہونا چاہیے۔" else "Tap this field and choose Paste. The link must start with https://.") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        textStyle = TextStyle(textDirection = TextDirection.Ltr)
+                    )
                     Button(onClick = {
                         val parsedUrl = try { android.net.Uri.parse(profileUrl.trim()) } catch (_: Exception) { null }
                         if (memberNo.isBlank() || memberName.isBlank() || accountLabel.isBlank() ||
