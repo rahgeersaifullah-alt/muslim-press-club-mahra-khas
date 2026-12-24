@@ -258,6 +258,7 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
     var search by remember { mutableStateOf("") }
     var expandedId by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
+    var qrProfile by remember { mutableStateOf<MemberProfile?>(null) }
     Column(Modifier.fillMaxSize().background(Canvas)) {
         Row(Modifier.fillMaxWidth().background(Navy).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("واپس", color=Color.White, modifier=Modifier.clickable { onBack() }.padding(8.dp))
