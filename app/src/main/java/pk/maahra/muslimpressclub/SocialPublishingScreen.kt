@@ -48,13 +48,14 @@ private fun readSocialAccounts(context: Context): List<MemberSocialAccount> = tr
 } catch (_: Exception) { emptyList() }
 
 private fun saveSocialAccounts(context: Context, values: List<MemberSocialAccount>): Boolean = try {
+    val prefs = context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE)
+    JSONArray(prefs.getString("accounts", "[]") ?: "[]")
     val array = JSONArray()
     values.forEach { value ->
         array.put(JSONObject().put("memberNo", value.memberNo).put("memberName", value.memberName)
             .put("platform", value.platform).put("accountLabel", value.accountLabel).put("profileUrl", value.profileUrl))
     }
-    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE)
-        .edit().putString("accounts", array.toString()).commit()
+    prefs.edit().putString("accounts", array.toString()).commit()
 } catch (_: Exception) { false }
 
 private fun readSocialDrafts(context: Context): List<MemberSocialDraft> = try {
@@ -67,13 +68,14 @@ private fun readSocialDrafts(context: Context): List<MemberSocialDraft> = try {
 } catch (_: Exception) { emptyList() }
 
 private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>): Boolean = try {
+    val prefs = context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE)
+    JSONArray(prefs.getString("drafts", "[]") ?: "[]")
     val array = JSONArray()
     values.forEach { value ->
         array.put(JSONObject().put("id", value.id).put("memberNo", value.memberNo).put("memberName", value.memberName)
             .put("headline", value.headline).put("body", value.body).put("platforms", value.platforms).put("createdAt", value.createdAt))
     }
-    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE)
-        .edit().putString("drafts", array.toString()).commit()
+    prefs.edit().putString("drafts", array.toString()).commit()
 } catch (_: Exception) { false }
 
 /**
