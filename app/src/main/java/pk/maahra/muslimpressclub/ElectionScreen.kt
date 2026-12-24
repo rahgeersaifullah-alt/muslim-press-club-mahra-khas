@@ -157,7 +157,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             OutlinedTextField(filterOffice,{filterOffice=it},label={Text(appText(LocalAppLanguage.current, "جس عہدے پر ووٹ دینا ہے", "Office to Vote For"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                             OutlinedTextField(voter,{voter=it},label={Text(appText(LocalAppLanguage.current, "ووٹر کا ممبرشپ نمبر", "Voter Membership Number"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                             QrAttendanceScanner(context) { payload ->
-                                val scannedNumber = if (payload.startsWith("MPCMK:1:")) payload.removePrefix("MPCMK:1:").trim() else ""
+                                val scannedNumber = memberNumberFromQrPayload(context, payload).orEmpty()
                                 if (scannedNumber.isBlank() || !isRegisteredMember(context, scannedNumber)) {
                                     message = "یہ QR کوڈ کسی رجسٹرڈ ممبر کا نہیں؛ ووٹنگ فعال نہیں کی گئی۔"
                                 } else {
