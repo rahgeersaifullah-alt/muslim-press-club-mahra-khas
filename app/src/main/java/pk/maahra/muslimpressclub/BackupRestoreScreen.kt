@@ -145,6 +145,7 @@ private object ClubBackupStore {
 @Composable
 fun BackupRestoreScreen(context: Context, onBack: () -> Unit) {
     var message by remember { mutableStateOf("") }
+    var pendingRestoreJson by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) message = "بیک اَپ محفوظ کرنے کا عمل منسوخ ہوگیا۔"
         else message = try {
@@ -158,8 +159,13 @@ fun BackupRestoreScreen(context: Context, onBack: () -> Unit) {
         else message = try {
             val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("فائل نہیں پڑھی جاسکی۔")
-            ClubBackupStore.restoreMerge(context, json)
-        } catch (e: Exception) { "بحالی ناکام: ${e.message ?: "فائل درست نہیں"}" }
+            require(json.length <= 25 * 1024 * 1024) { "بیک اَپ فائل 25 MB سے بڑی ہے؛ اسے بحال نہیں کیا جاسکتا۔" }
+            val root = JSONObject(json)
+            require(root.optString("format") == "muslim_press_club_backup") { "یہ مسلم پریس کلب کی درست بیک اَپ فائل نہیں ہے۔" }
+            require(root.optJSONObject("data") != null) { "بیک اَپ میں ڈیٹا موجود نہیں۔" }
+            pendingRestoreJson = json
+            "فائل درست معلوم ہوتی ہے۔ ڈیٹا شامل کرنے سے پہلے تصدیق کریں۔"
+        } catch (e: Exception) { "فائل کی جانچ ناکام: ${e.message ?: "فائل درست نہیں"}" }
     }
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
@@ -183,5 +189,22 @@ fun BackupRestoreScreen(context: Context, onBack: () -> Unit) {
             }
             if (message.isNotBlank()) Text(message, Modifier.fillMaxWidth().padding(top = 16.dp), color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
         }
+    }
+    pendingRestoreJson?.let { json ->
+        AlertDialog(
+            onDismissRequest = { pendingRestoreJson = null },
+            title = { Text("بیک اَپ بحال کرنے کی تصدیق", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) },
+            text = { Text("منتخب فائل کا ڈیٹا موجودہ ریکارڈ کے ساتھ ملایا جائے گا۔ پہلے سے موجود ریکارڈ حذف نہیں ہوں گے؛ صرف نئے اندراجات شامل ہوں گے۔ کیا آپ بحالی جاری رکھنا چاہتے ہیں؟", textAlign = TextAlign.End) },
+            confirmButton = {
+                TextButton(onClick = {
+                    message = try { ClubBackupStore.restoreMerge(context, json) }
+                    catch (e: Exception) { "بحالی ناکام: ${e.message ?: "فائل درست نہیں"}" }
+                    pendingRestoreJson = null
+                }) { Text("بحالی کریں") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRestoreJson = null; message = "بحالی منسوخ کردی گئی؛ موجودہ ڈیٹا تبدیل نہیں ہوا۔" }) { Text("منسوخ") }
+            }
+        )
     }
 }
