@@ -63,7 +63,8 @@ private val sections = listOf(
     ClubSection("activities","سرگرمیاں","پروگرام اور ایونٹس","🎤", listOf("سرگرمی / پروگرام","تفصیل اور شرکاء","تاریخ")),
     ClubSection("reports","کارکردگی ریکارڈ","کارکردگی اور جائزے","📊", listOf("رپورٹ کا عنوان","کارکردگی / نتائج","مدت")),
     ClubSection("settings","ترتیبات","ایپ اور انتظامی نوٹس","⚙️", listOf("عنوان","تفصیل","حوالہ")),
-    ClubSection("admin_access","ایڈمن اجازت نامے","سپر ایڈمن کے جاری کردہ اختیارات","🔐", listOf("ایڈمن کا نام","ممبرشپ نمبر","اجازت اور مدت"))
+    ClubSection("admin_access","ایڈمن اجازت نامے","سپر ایڈمن کے جاری کردہ اختیارات","🔐", listOf("ایڈمن کا نام","ممبرشپ نمبر","اجازت اور مدت")),
+    ClubSection("backup_restore","بیک اَپ اور بحالی","ریکارڈ محفوظ کریں یا واپس لائیں","💾", listOf("مکمل بیک اَپ","محفوظ بحالی","ڈیٹا تحفظ"))
 )
 
 
@@ -142,7 +143,7 @@ private fun DateLine(label: String, value: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ClubApp(this@MainActivity) }
+        setContent { LocalAuthGate(this@MainActivity) { ClubApp(this@MainActivity) } }
     }
 }
 
@@ -174,7 +175,12 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "performance") ClubPerformanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "attendance") ClubAttendanceScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "finance") FinanceLedgerScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "receipts") ReceiptBookScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "ads") AdvertisingScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "reports") ClubReportsScreen(context, onBack = { selected = null })
             else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "backup_restore") BackupRestoreScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
@@ -194,6 +200,7 @@ fun Dashboard(onOpen: (ClubSection) -> Unit) {
         Text("مرکزی ڈیش بورڈ", modifier = Modifier.fillMaxWidth().padding(horizontal=18.dp), color=Ink, fontSize=22.sp, fontWeight=FontWeight.ExtraBold, textAlign=TextAlign.End)
         Text("ادارے کے تمام شعبوں اور ریکارڈ تک رسائی", modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=3.dp), color=Color(0xFF65766B), textAlign=TextAlign.End, fontSize=12.sp)
         LazyColumn(contentPadding=PaddingValues(14.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            item { InAppUpdateCard() }
             items(sections.chunked(2)) { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { onOpen(section) } }
