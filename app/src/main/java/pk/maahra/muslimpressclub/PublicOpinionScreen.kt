@@ -74,7 +74,7 @@ private object PublicOpinionStore {
 }
 
 @Composable
-fun PublicOpinionScreen(context: Context, onBack: () -> Unit) {
+fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean = false) {
     var polls by remember { mutableStateOf(PublicOpinionStore.loadPolls(context)) }
     var question by remember { mutableStateOf("") }
     var optionsText by remember { mutableStateOf("مکمل مطمئن ہوں\nکسی حد تک مطمئن ہوں\nغیر مطمئن ہوں\nمجھے تحفظات ہیں\nمیری رائے مختلف ہے") }
@@ -96,7 +96,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit) {
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item {
+            if (canManage) item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
                         Text("نیا عوامی سوال / ریفرنڈم", color = green, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -182,7 +182,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit) {
                             Text("$option: ${poll.counts[i]} ($pct%)", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 12.sp)
                             LinearProgressIndicator(progress = { poll.counts[i].toFloat() / total }, modifier = Modifier.fillMaxWidth())
                         }
-                        if (poll.open) TextButton(onClick = {
+                        if (poll.open && canManage) TextButton(onClick = {
                             polls = polls.map { if (it.id == poll.id) it.copy(open = false) else it }
                             PublicOpinionStore.savePolls(context, polls); message = "ووٹنگ بند کردی گئی۔"
                         }) { Text("ووٹنگ بند کریں") }
