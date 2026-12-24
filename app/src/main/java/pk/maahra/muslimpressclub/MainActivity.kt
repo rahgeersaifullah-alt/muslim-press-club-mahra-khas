@@ -23,8 +23,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -155,8 +153,7 @@ private fun AppEntryGate(context: Context) {
         language = next
         saveAppLanguage(context, next)
     }
-    val selectedFont = if (language == AppLanguage.URDU) FontFamily(Font(R.font.noto_nastaliq_urdu)) else FontFamily.Default
-    MaterialTheme(typography = Typography(defaultFontFamily = selectedFont)) {
+    MaterialTheme(typography = appTypography(language)) {
     CompositionLocalProvider(
         LocalAppLanguage provides language,
         LocalSetAppLanguage provides setLanguage
@@ -235,7 +232,7 @@ fun ClubApp(context: Context) {
             if (opened != null) UsageAudit.logSectionExit(context, opened.id, opened.title, (System.currentTimeMillis() - startedAt).coerceAtLeast(0L) / 1000L)
         }
     }
-    MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas), typography = Typography(defaultFontFamily = if (LocalAppLanguage.current == AppLanguage.URDU) FontFamily(Font(R.font.noto_nastaliq_urdu)) else FontFamily.Default)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas), typography = appTypography(LocalAppLanguage.current)) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
             if (selected == null) Dashboard(context, onOpen = { selected = it })
             else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
