@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -77,7 +78,8 @@ private object ClubBackupStore {
                     kept++
                     continue
                 }
-                val item = incoming.optJSONObject(key) ?: run { ignored++; continue }
+                val item = incoming.optJSONObject(key)
+                if (item == null) { ignored++; continue }
                 when (item.optString("type")) {
                     "String" -> editor.putString(key, item.optString("value"))
                     "Boolean" -> editor.putBoolean(key, item.optBoolean("value"))
@@ -120,7 +122,7 @@ fun BackupRestoreScreen(context: Context, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.padding(8.dp).then(Modifier))
+            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Text("بیک اَپ اور ڈیٹا بحالی", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         }
