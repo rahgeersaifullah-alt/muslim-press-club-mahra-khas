@@ -296,7 +296,7 @@ fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
             Spacer(Modifier.weight(1f))
             Text(appText(lang, "مرکزی ڈیش بورڈ", "Home dashboard"), color=Ink, fontSize=18.sp, fontWeight=FontWeight.Bold)
         }
-        LazyColumn(contentPadding=PaddingValues(horizontal=10.dp, vertical=6.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding=PaddingValues(horizontal=10.dp, vertical=6.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
             item { InAppUpdateCard() }
             item {
                 OutlinedButton(
@@ -320,6 +320,17 @@ fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
             }
             if (visibleSections.isEmpty()) item {
                 Text(appText(lang, "کوئی متعلقہ شعبہ نہیں ملا۔", "No matching module found."), modifier=Modifier.fillMaxWidth().padding(24.dp), textAlign=TextAlign.Center, color=Color.Gray)
+            }
+        }
+        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal=4.dp, vertical=3.dp), horizontalArrangement=Arrangement.SpaceEvenly, verticalAlignment=Alignment.CenterVertically) {
+            listOf("members", "elections", "finance", "settings").forEach { id ->
+                val section = sections.first { it.id == id }
+                TextButton(onClick={ UsageAudit.logSectionVisit(context, section.id, section.title); onOpen(section) }, contentPadding=PaddingValues(horizontal=5.dp, vertical=2.dp)) {
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Text(section.icon, fontSize=16.sp)
+                        Text(localizedSectionTitle(lang, section.id, section.title), fontSize=9.sp, maxLines=1)
+                    }
+                }
             }
         }
     }
