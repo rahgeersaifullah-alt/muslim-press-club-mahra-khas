@@ -222,6 +222,14 @@ private fun saveGrantAndAudit(context: Context, grants: List<LocalAdminGrant>, e
     } catch (_: Exception) {
         return false
     }
+    // Validate every row too; a syntactically valid array with invalid row types
+    // must not be treated as an empty register and then overwritten.
+    try {
+        for (index in 0 until existingGrants.length()) existingGrants.getJSONObject(index)
+        for (index in 0 until log.length()) log.getJSONObject(index)
+    } catch (_: Exception) {
+        return false
+    }
     // Reject duplicate IDs rather than writing an ambiguous grant history.
     val ids = grants.map { it.id }
     if (ids.size != ids.toSet().size) return false
