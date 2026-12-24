@@ -143,7 +143,7 @@ private fun DateLine(label: String, value: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ClubApp(this@MainActivity) }
+        setContent { LocalAuthGate(this@MainActivity) { ClubApp(this@MainActivity) } }
     }
 }
 
