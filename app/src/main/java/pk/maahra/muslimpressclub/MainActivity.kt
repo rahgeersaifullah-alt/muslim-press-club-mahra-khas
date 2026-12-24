@@ -228,7 +228,7 @@ fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
             }
         }
     }
-    if (showConsent) AlertDialog(onDismissRequest = { showConsent = false }, title = { Text("استعمال کے ریکارڈ کی اجازت؟", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }, text = { Text("اگر آپ اجازت دیں تو ایپ اس موبائل میں ایپ کھلنے، منتخب شعبے کے وزٹ اور دورانیے کا مقامی ریکارڈ رکھے گی۔ یہ معلومات کسی سرور پر نہیں بھیجی جائیں گی۔ آپ بعد میں استعمال ریکارڈ والے بٹن سے اجازت بند کر سکتے ہیں۔", textAlign = TextAlign.End) }, confirmButton = { TextButton(onClick = { UsageAudit.setConsent(context, true); showConsent = false }) { Text("اجازت دیں") } }, dismissButton = { TextButton(onClick = { UsageAudit.setConsent(context, false); showConsent = false }) { Text("ابھی نہیں") } })
+    if (showConsent) AlertDialog(onDismissRequest = { showConsent = false }, title = { Text("استعمال کے ریکارڈ کی اجازت؟", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }, text = { Text("اگر آپ اجازت دیں تو ایپ اس موبائل میں ایپ کھلنے، منتخب شعبے کے وزٹ اور دورانیے کا مقامی ریکارڈ رکھے گی۔ یہ معلومات کسی سرور پر نہیں بھیجی جائیں گی۔ آپ بعد میں استعمال ریکارڈ والے بٹن سے اجازت بند کر سکتے ہیں۔", textAlign = TextAlign.End) }, confirmButton = { TextButton(onClick = { UsageAudit.setConsent(context, true); UsageAudit.startSession(context); showConsent = false }) { Text("اجازت دیں") } }, dismissButton = { TextButton(onClick = { UsageAudit.setConsent(context, false); showConsent = false }) { Text("ابھی نہیں") } })
 }
 
 @Composable
