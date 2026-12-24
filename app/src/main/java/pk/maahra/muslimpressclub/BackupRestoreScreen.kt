@@ -58,6 +58,33 @@ private object ClubBackupStore {
         return root.toString(2)
     }
 
+    private fun mergeJsonValue(current: String, incoming: String): String? {
+        return try {
+            val oldArray = JSONArray(current)
+            val newArray = JSONArray(incoming)
+            val merged = JSONArray()
+            val seen = mutableSetOf<String>()
+            fun add(item: Any) {
+                val identity = if (item is JSONObject && item.has("id")) "id:" + item.optString("id") else item.toString()
+                if (seen.add(identity)) merged.put(item)
+            }
+            for (i in 0 until oldArray.length()) add(oldArray.get(i))
+            for (i in 0 until newArray.length()) add(newArray.get(i))
+            merged.toString()
+        } catch (_: Exception) {
+            try {
+                val oldObject = JSONObject(current)
+                val newObject = JSONObject(incoming)
+                val keys = newObject.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    if (!oldObject.has(key)) oldObject.put(key, newObject.get(key))
+                }
+                oldObject.toString()
+            } catch (_: Exception) { null }
+        }
+    }
+
     fun restoreMerge(context: Context, json: String): String {
         val root = JSONObject(json)
         require(root.optString("format") == FORMAT) { "یہ مسلم پریس کلب کی درست بیک اَپ فائل نہیں ہے۔" }
@@ -74,13 +101,27 @@ private object ClubBackupStore {
             val keys = incoming.keys()
             while (keys.hasNext()) {
                 val key = keys.next()
-                if (current.containsKey(key)) {
-                    kept++
-                    continue
-                }
                 val item = incoming.optJSONObject(key)
                 if (item == null) { ignored++; continue }
-                when (item.optString("type")) {
+                val type = item.optString("type")
+                val existing = current[key]
+                if (existing != null) {
+                    if (type == "String" && existing is String) {
+                        val merged = mergeJsonValue(existing, item.optString("value"))
+                        if (merged != null && merged != existing) {
+                            editor.putString(key, merged)
+                            added++
+                        } else kept++
+                    } else if (type == "StringSet" && existing is Set<*>) {
+                        val a = item.optJSONArray("value") ?: JSONArray()
+                        val combined = existing.filterIsInstance<String>().toMutableSet()
+                        val before = combined.size
+                        for (i in 0 until a.length()) combined.add(a.optString(i))
+                        if (combined.size > before) { editor.putStringSet(key, combined); added++ } else kept++
+                    } else kept++
+                    continue
+                }
+                when (type) {
                     "String" -> editor.putString(key, item.optString("value"))
                     "Boolean" -> editor.putBoolean(key, item.optBoolean("value"))
                     "Int" -> editor.putInt(key, item.optInt("value"))
