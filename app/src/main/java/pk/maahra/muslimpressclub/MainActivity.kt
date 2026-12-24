@@ -144,6 +144,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent { LocalAuthGate(this@MainActivity) { ClubApp(this@MainActivity) } }
     }
+    override fun onResume() { super.onResume(); UsageAudit.startSession(this) }
+    override fun onPause() { UsageAudit.endSession(this); super.onPause() }
 }
 
 private fun loadRecords(context: Context, key: String): List<ClubRecord> {
@@ -180,6 +182,8 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "reports") ClubReportsScreen(context, onBack = { selected = null })
             else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
             else if (selected!!.id == "backup_restore") BackupRestoreScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "governance") GovernanceScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "usage_audit") UsageAuditScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
@@ -187,6 +191,7 @@ fun ClubApp(context: Context) {
 
 @Composable
 fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
+    var showConsent by remember { mutableStateOf(!context.getSharedPreferences("mpc_usage_audit_v1", Context.MODE_PRIVATE).contains("analytics_consent")) }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7))))) {
         Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal=18.dp, vertical=18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب کا لوگو", modifier = Modifier.size(104.dp))
@@ -200,6 +205,7 @@ fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
         Text("ادارے کے تمام شعبوں اور ریکارڈ تک رسائی", modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=3.dp), color=Color(0xFF65766B), textAlign=TextAlign.End, fontSize=12.sp)
         LazyColumn(contentPadding=PaddingValues(14.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item { InAppUpdateCard() }
+            item { OutlinedButton(onClick = { UsageAudit.append(context, "share_started", "ایپ شیئر کرنے کی کوشش"); val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "مسلم پریس کلب ماہڑہ خاص ایپ"); context.startActivity(android.content.Intent.createChooser(intent, "ایپ شیئر کریں")) }, modifier = Modifier.fillMaxWidth()) { Text("ایپ شیئر کریں") } }
             items(sections.chunked(2)) { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                     pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { UsageAudit.logSectionVisit(context, section.id, section.title); onOpen(section) } }
@@ -208,6 +214,7 @@ fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
             }
         }
     }
+    if (showConsent) AlertDialog(onDismissRequest = { showConsent = false }, title = { Text("استعمال کے ریکارڈ کی اجازت؟", textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()) }, text = { Text("اگر آپ اجازت دیں تو ایپ اس موبائل میں ایپ کھلنے، منتخب شعبے کے وزٹ اور دورانیے کا مقامی ریکارڈ رکھے گی۔ یہ معلومات کسی سرور پر نہیں بھیجی جائیں گی۔ آپ بعد میں استعمال ریکارڈ والے بٹن سے اجازت بند کر سکتے ہیں۔", textAlign = TextAlign.End) }, confirmButton = { TextButton(onClick = { UsageAudit.setConsent(context, true); showConsent = false }) { Text("اجازت دیں") } }, dismissButton = { TextButton(onClick = { UsageAudit.setConsent(context, false); showConsent = false }) { Text("ابھی نہیں") } })
 }
 
 @Composable
