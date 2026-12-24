@@ -70,7 +70,7 @@ fun LocalAuthGate(context: Context, content: @Composable () -> Unit) {
     val installedVersion = remember {
         try {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
-            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else @Suppress("DEPRECATION") info.versionCode
+            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else info.versionCode
         } catch (_: Exception) { 1 }
     }
     var configured by remember { mutableStateOf(prefs.contains("owner_hash") && prefs.contains("owner_salt")) }
