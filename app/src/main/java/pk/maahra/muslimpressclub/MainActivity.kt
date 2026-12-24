@@ -479,7 +479,7 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
             }
         }
     }
-    qrProfile?.let { profile -> MemberQrDialog(profile.fields.getOrNull(0).orEmpty(),profile.fields.getOrNull(1).orEmpty(),profile.id){qrProfile=null} }
+    qrProfile?.let { profile -> MemberQrDialog(context, profile.fields.getOrNull(0).orEmpty(),profile.fields.getOrNull(1).orEmpty(),profile.id){qrProfile=null} }
 }
 
 @Composable
