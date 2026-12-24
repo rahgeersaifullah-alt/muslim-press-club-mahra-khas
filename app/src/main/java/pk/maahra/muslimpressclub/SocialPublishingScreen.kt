@@ -47,13 +47,13 @@ private fun readSocialAccounts(context: Context): List<MemberSocialAccount> = tr
     }
 } catch (_: Exception) { emptyList() }
 
-private fun saveSocialAccounts(context: Context, values: List<MemberSocialAccount>) {
+private fun saveSocialAccounts(context: Context, values: List<MemberSocialAccount>): Boolean = try {
     val array = JSONArray()
     values.forEach { value ->
         array.put(JSONObject().put("memberNo", value.memberNo).put("memberName", value.memberName)
             .put("platform", value.platform).put("accountLabel", value.accountLabel).put("profileUrl", value.profileUrl))
     }
-    context.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("accounts", array.toString()).apply()
+    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("accounts", array.toString()).commit()
 }
 
 private fun readSocialDrafts(context: Context): List<MemberSocialDraft> = try {
@@ -65,13 +65,13 @@ private fun readSocialDrafts(context: Context): List<MemberSocialDraft> = try {
     }
 } catch (_: Exception) { emptyList() }
 
-private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>) {
+private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>): Boolean = try {
     val array = JSONArray()
     values.forEach { value ->
         array.put(JSONObject().put("id", value.id).put("memberNo", value.memberNo).put("memberName", value.memberName)
             .put("headline", value.headline).put("body", value.body).put("platforms", value.platforms).put("createdAt", value.createdAt))
     }
-    context.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("drafts", array.toString()).apply()
+    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("drafts", array.toString()).commit()
 }
 
 /**
@@ -79,12 +79,12 @@ private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>) 
  * No points are awarded until club management verifies the contribution.
  * The source marker prevents duplicate entries if the same draft is saved again.
  */
-private fun registerDraftForPerformance(context: Context, draft: MemberSocialDraft) {
-    val prefs = context.getSharedPreferences("club_performance_v1", Context.MODE_PRIVATE)
-    val items = try { JSONArray(prefs.getString("items", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+private fun registerDraftForPerformance(context: Context, draft: MemberSocialDraft): Boolean = try {
+    val prefs = context.applicationContext.getSharedPreferences("club_performance_v1", Context.MODE_PRIVATE)
+    val items = JSONArray(prefs.getString("items", "[]") ?: "[]")
     val sourceMarker = "SOCIAL_DRAFT_ID:${draft.id}"
     for (i in 0 until items.length()) {
-        if (items.optJSONObject(i)?.optString("detail")?.contains(sourceMarker) == true) return
+        if (items.optJSONObject(i)?.optString("detail")?.contains(sourceMarker) == true) return true
     }
     val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(draft.createdAt))
     val entry = JSONObject()
@@ -98,8 +98,8 @@ private fun registerDraftForPerformance(context: Context, draft: MemberSocialDra
         .put("points", 0)
         .put("approved", false)
     items.put(0, entry)
-    prefs.edit().putString("items", items.toString()).apply()
-}
+    prefs.edit().putString("items", items.toString()).commit()
+} catch (_: Exception) { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,6 +119,7 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
     val platforms = listOf("Facebook", "Instagram", "YouTube", "TikTok", "X")
     val selectedPlatforms = remember { mutableStateListOf<String>() }
     var message by remember { mutableStateOf("") }
+    var pendingDraftForRetry by remember { mutableStateOf<MemberSocialDraft?>(null) }
     val urdu = lang == AppLanguage.URDU
     val ownAccounts = accounts.filter { it.memberNo.equals(memberNo.trim(), true) && memberNo.isNotBlank() }
     val myDrafts = drafts.filter { it.memberNo.equals(postMemberNo.trim(), true) && postMemberNo.isNotBlank() }
