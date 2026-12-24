@@ -84,15 +84,15 @@ fun ClubHistoryFinanceScreen(context:Context,onBack:()->Unit){
  val totalOutstanding=filtered.sumOf{(it.due-it.paid).coerceAtLeast(0.0)+feePenalty(it,today,monthlyFine,annualFine)}
  Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))){
   Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-   TextButton(onClick=onBack){Text("واپس",color=Color.White)}; Spacer(Modifier.weight(1f))
+   TextButton(onClick=onBack){Text(appText(LocalAppLanguage.current, "واپس", "Back"),color=Color.White)}; Spacer(Modifier.weight(1f))
    Column(horizontalAlignment=Alignment.End){Text("عہدوں کی تاریخ اور مالیاتی نظام",color=Color.White,fontWeight=FontWeight.Bold,fontSize=18.sp);Text("ماہانہ فیس، سالانہ ممبرشپ، داخلہ فیس اور جرمانے",color=Color(0xFFD8B45A),fontSize=11.sp)}
   }
   Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp),horizontalAlignment=Alignment.End){
    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)){
     Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.End){
      Text("عہدے کی مدت درج کریں",fontWeight=FontWeight.Bold,color=Color(0xFF123D2B),fontSize=17.sp)
-     OutlinedTextField(name,{name=it},label={Text("رکن کا نام")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(no,{no=it},label={Text("ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(name,{name=it},label={Text(appText(LocalAppLanguage.current, "رکن کا نام", "Member Name"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(no,{no=it},label={Text(appText(LocalAppLanguage.current, "ممبرشپ نمبر", "Membership Number"))},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(office,{office=it},label={Text("عہدہ، مثلاً صدر / جنرل سیکرٹری")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(start,{start=it},label={Text("آغاز کی تاریخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(end,{end=it},label={Text("اختتام کی تاریخ، موجودہ ہو تو خالی چھوڑیں")},modifier=Modifier.fillMaxWidth())
@@ -112,8 +112,8 @@ fun ClubHistoryFinanceScreen(context:Context,onBack:()->Unit){
        Button(onClick={kind=value;due=when(value){"ANNUAL"->"2000";"JOIN"->"5000";else->""};month=""},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=4.dp,vertical=8.dp),colors=ButtonDefaults.buttonColors(containerColor=if(kind==value)Color(0xFF123D2B)else Color(0xFF75877C))){Text(label,fontSize=10.sp)}
       }
      }
-     OutlinedTextField(fname,{fname=it},label={Text("رکن کا نام")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(fno,{fno=it},label={Text("ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(fname,{fname=it},label={Text(appText(LocalAppLanguage.current, "رکن کا نام", "Member Name"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(fno,{fno=it},label={Text(appText(LocalAppLanguage.current, "ممبرشپ نمبر", "Membership Number"))},modifier=Modifier.fillMaxWidth())
      if(kind!="JOIN") OutlinedTextField(month,{month=it},label={Text(if(kind=="MONTHLY")"مہینہ YYYY-MM" else "سال YYYY")},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(due,{due=it},label={Text("واجب الادا رقم روپے (ماہانہ فیس کلب مقرر کرے)")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
      OutlinedTextField(paid,{paid=it},label={Text("جمع شدہ رقم روپے")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
