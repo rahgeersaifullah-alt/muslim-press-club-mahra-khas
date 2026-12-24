@@ -6,6 +6,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 
 enum class AppLanguage { URDU, ENGLISH }
 
@@ -94,4 +98,26 @@ fun localizedSectionSubtitle(language: AppLanguage, id: String, fallback: String
         "governance" to "Rules, elections and office powers",
         "usage_audit" to "Local usage records with consent"
     )[id] ?: fallback
+}
+
+fun appTypography(language: AppLanguage): Typography {
+    val base = Typography()
+    val family = if (language == AppLanguage.URDU) FontFamily(Font(R.font.noto_nastaliq_urdu)) else FontFamily.Default
+    return Typography(
+        displayLarge = base.displayLarge.copy(fontFamily = family),
+        displayMedium = base.displayMedium.copy(fontFamily = family),
+        displaySmall = base.displaySmall.copy(fontFamily = family),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family),
+        headlineSmall = base.headlineSmall.copy(fontFamily = family),
+        titleLarge = base.titleLarge.copy(fontFamily = family),
+        titleMedium = base.titleMedium.copy(fontFamily = family),
+        titleSmall = base.titleSmall.copy(fontFamily = family),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family),
+        bodySmall = base.bodySmall.copy(fontFamily = family),
+        labelLarge = base.labelLarge.copy(fontFamily = family),
+        labelMedium = base.labelMedium.copy(fontFamily = family),
+        labelSmall = base.labelSmall.copy(fontFamily = family)
+    )
 }
