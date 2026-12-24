@@ -61,6 +61,27 @@ class ClubAccessPolicyTest {
     }
 
     @Test
+    fun socialPublishingRequiresItsOwnExplicitGrant() {
+        val user = ClubAccessSession(role = ClubRole.USER, memberNo = "M-300")
+        assertFalse(ClubAccessPolicy.isAllowed(user, "social_publishing", ClubAction.READ))
+
+        val adminWithoutGrant = ClubAccessSession(
+            role = ClubRole.ADMIN, memberNo = "M-301", grantId = "G-301",
+            permissions = setOf("کارکردگی رپورٹس"), grantActive = true
+        )
+        assertFalse(ClubAccessPolicy.isAllowed(adminWithoutGrant, "social_publishing", ClubAction.READ))
+
+        val socialAdmin = adminWithoutGrant.copy(
+            permissions = setOf("سوشل میڈیا اور رکن کی خبریں")
+        )
+        assertTrue(ClubAccessPolicy.isAllowed(socialAdmin, "social_publishing", ClubAction.READ))
+        assertTrue(ClubAccessPolicy.isAllowed(socialAdmin, "social_publishing", ClubAction.CREATE))
+        assertTrue(ClubAccessPolicy.isAllowed(socialAdmin, "social_publishing", ClubAction.UPDATE))
+        assertFalse(ClubAccessPolicy.isAllowed(socialAdmin, "social_publishing", ClubAction.DELETE))
+        assertFalse(ClubAccessPolicy.isAllowed(socialAdmin, "social_publishing", ClubAction.APPROVE))
+    }
+
+    @Test
     fun unknownModulesFailClosedForAdmin() {
         val admin = ClubAccessSession(
             role = ClubRole.ADMIN,
