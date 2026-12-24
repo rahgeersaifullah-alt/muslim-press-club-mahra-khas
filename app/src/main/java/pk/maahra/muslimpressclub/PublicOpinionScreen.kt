@@ -168,7 +168,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
             if (canManage) item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                        Text("موصولہ عوامی تجاویز، تحفظات اور شکایات (\${feedbackItems.size})", color = green, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("موصولہ عوامی تجاویز، تحفظات اور شکایات (${feedbackItems.size})", color = green, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         if (feedbackItems.isEmpty()) {
                             Text("ابھی کوئی رائے موصول نہیں ہوئی۔", color = Color.Gray, fontSize = 12.sp)
                         } else {
