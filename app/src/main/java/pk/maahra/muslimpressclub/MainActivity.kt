@@ -48,6 +48,7 @@ data class MemberProfile(val id: String, val fields: List<String>)
 
 private val sections = listOf(
     ClubSection("members","ممبران","ارکان اور ممبرشپ","👥", listOf("ممبر کا نام","ممبرشپ نمبر / رابطہ","عہدہ، حیثیت یا نوٹ")),
+    ClubSection("elections","الیکشن و ووٹنگ","امیدوار، انتخابی نشان اور نتائج","🗳️", listOf("انتخابی سال","عہدہ / شعبہ","امیدوار اور نشان")),
     ClubSection("finance","مالیات","آمدن، اخراجات، بقایاجات","💳", listOf("مد / تفصیل","قسم: آمدن یا خرچ","رقم (روپے)")),
     ClubSection("receipts","رسید بک","وصولی اور ادائیگی رسیدیں","🧾", listOf("رسید / ادا کنندہ کا نام","مد اور ادائیگی کی تفصیل","رقم (روپے)")),
     ClubSection("ads","اشتہارات","اشتہار اور ادائیگیوں کا حساب","📢", listOf("ادارہ / اشتہار دہندہ","اشتہار اور ادائیگی کی تفصیل","رقم (روپے)")),
@@ -165,6 +166,7 @@ fun ClubApp(context: Context) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
             if (selected == null) Dashboard(onOpen = { selected = it })
             else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "elections") ElectionScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
