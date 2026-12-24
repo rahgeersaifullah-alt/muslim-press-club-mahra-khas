@@ -52,7 +52,7 @@ object ClubAccessPolicy {
         "settings" to Rule(emptySet(), emptySet()),
         "admin_access" to Rule(emptySet(), emptySet()),
         "backup_restore" to Rule(emptySet(), emptySet()),
-        "governance" to Rule(setOf(ADMIN_SETTINGS), setOf(ADMIN_SETTINGS)),
+        "governance" to Rule(emptySet(), emptySet()),
         "usage_audit" to Rule(emptySet(), emptySet())
     )
 
