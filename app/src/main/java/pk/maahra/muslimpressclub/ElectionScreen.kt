@@ -134,6 +134,16 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             OutlinedTextField(filterYear,{filterYear=it},label={Text(appText(LocalAppLanguage.current, "انتخابی سال", "Election Year"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                             OutlinedTextField(filterOffice,{filterOffice=it},label={Text(appText(LocalAppLanguage.current, "جس عہدے پر ووٹ دینا ہے", "Office to Vote For"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
                             OutlinedTextField(voter,{voter=it},label={Text(appText(LocalAppLanguage.current, "ووٹر کا ممبرشپ نمبر", "Voter Membership Number"))},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            QrAttendanceScanner(context) { payload ->
+                                val scannedNumber = if (payload.startsWith("MPCMK:1:")) payload.removePrefix("MPCMK:1:").trim() else ""
+                                if (scannedNumber.isBlank() || !isRegisteredMember(context, scannedNumber)) {
+                                    message = "یہ QR کوڈ کسی رجسٹرڈ ممبر کا نہیں؛ ووٹنگ فعال نہیں کی گئی۔"
+                                } else {
+                                    voter = scannedNumber
+                                    message = "QR تصدیق ہوگئی؛ ووٹر نمبر خود درج ہوگیا۔ اب متعلقہ امیدوار منتخب کرکے ووٹ جمع کریں۔"
+                                }
+                            }
+                            Text("QR اسکین کرنے سے رجسٹرڈ ممبر کا ووٹر نمبر خود درج ہوگا۔ ہر عہدے کے لیے ایک ہی ووٹ قبول ہوگا۔", modifier=Modifier.fillMaxWidth(), color=Color(0xFF8A6A22), fontSize=11.sp)
                             val options=candidates.filter { it.year==filterYear.trim() && it.office.equals(filterOffice.trim(),true) }
                             Text(appText(LocalAppLanguage.current, "امیدوار اور انتخابی نشان", "Candidates and Symbols"), modifier=Modifier.fillMaxWidth(), color=Color(0xFF123D2B), fontWeight=FontWeight.Bold)
                             options.forEach { c ->
