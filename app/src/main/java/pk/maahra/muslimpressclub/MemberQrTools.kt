@@ -1,11 +1,7 @@
 package pk.maahra.muslimpressclub
 
-import android.app.Activity
-import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -16,7 +12,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
-import com.journeyapps.barcodescanner.IntentIntegrator
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 
 private fun createMemberQrBitmap(payload:String, size:Int=720):Bitmap {
     val matrix=QRCodeWriter().encode(payload,BarcodeFormat.QR_CODE,size,size)
@@ -38,22 +35,21 @@ fun MemberQrDialog(memberName:String, memberNumber:String, profileId:String, onD
 }
 
 @Composable
-fun QrAttendanceScanner(context:Context,onScanned:(String)->Unit) {
-    val activity=context as? Activity
+fun QrAttendanceScanner(context:android.content.Context,onScanned:(String)->Unit) {
     var error by remember { mutableStateOf("") }
-    val launcher= rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val scan=IntentIntegrator.parseActivityResult(result.resultCode,result.data)
-        if(scan?.contents!=null) onScanned(scan.contents) else if(result.resultCode==Activity.RESULT_CANCELED) error="اسکین منسوخ ہوگیا۔"
+    val launcher= rememberLauncherForActivityResult(ScanContract()) { result ->
+        if(result.contents!=null) onScanned(result.contents)
+        else error="اسکین منسوخ ہوگیا۔"
     }
     Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.End) {
         Button(onClick={
-            if(activity==null) error="اسکینر صرف ایپ کی اسکرین سے کھولا جا سکتا ہے۔"
-            else {
-                val intent=IntentIntegrator(activity).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
-                    .setPrompt("ممبر کا QR کوڈ اسکین کریں").setBeepEnabled(true)
-                    .setOrientationLocked(false).createScanIntent()
-                launcher.launch(intent)
+            val options=ScanOptions().apply {
+                setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                setPrompt("ممبر کا QR کوڈ اسکین کریں")
+                setBeepEnabled(true)
+                setOrientationLocked(false)
             }
+            launcher.launch(options)
         },modifier=Modifier.fillMaxWidth()){Text("ممبر کا QR کوڈ اسکین کریں")}
         if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
     }
