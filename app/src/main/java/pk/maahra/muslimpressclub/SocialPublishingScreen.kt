@@ -154,14 +154,20 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
                     OutlinedTextField(accountLabel, { accountLabel = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (urdu) "اکاؤنٹ / پیج کا نام" else "Account / Page name") }, singleLine = true)
                     OutlinedTextField(profileUrl, { profileUrl = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (urdu) "پروفائل یا چینل کا لنک" else "Profile or channel URL") }, singleLine = true)
                     Button(onClick = {
-                        if (memberNo.isBlank() || memberName.isBlank() || accountLabel.isBlank() || !profileUrl.startsWith("https://")) {
+                        val parsedUrl = try { android.net.Uri.parse(profileUrl.trim()) } catch (_: Exception) { null }
+                        if (memberNo.isBlank() || memberName.isBlank() || accountLabel.isBlank() ||
+                            parsedUrl?.scheme != "https" || parsedUrl.host.isNullOrBlank()) {
                             message = if (urdu) "نام، ممبرشپ نمبر، اکاؤنٹ نام اور درست HTTPS لنک درج کریں۔" else "Enter member name, membership number, account name and a valid HTTPS link."
                         } else {
-                            accounts.removeAll { it.memberNo.equals(memberNo.trim(), true) && it.platform == platform }
-                            accounts.add(0, MemberSocialAccount(memberNo.trim(), memberName.trim(), platform, accountLabel.trim(), profileUrl.trim()))
-                            saveSocialAccounts(context, accounts.toList())
-                            accountLabel = ""; profileUrl = ""
-                            message = if (urdu) "اکاؤنٹ کا لنک اسی ڈیوائس میں محفوظ ہوگیا؛ OAuth کنکشن ابھی فعال نہیں۔" else "Account link saved on this device; OAuth connection is not active."
+                            val updated = listOf(MemberSocialAccount(memberNo.trim(), memberName.trim(), platform, accountLabel.trim(), profileUrl.trim())) +
+                                accounts.filterNot { it.memberNo.equals(memberNo.trim(), true) && it.platform == platform }
+                            if (saveSocialAccounts(context, updated)) {
+                                accounts.clear(); accounts.addAll(updated)
+                                accountLabel = ""; profileUrl = ""
+                                message = if (urdu) "اکاؤنٹ کا لنک اسی ڈیوائس میں محفوظ ہوگیا؛ OAuth کنکشن ابھی فعال نہیں۔" else "Account link saved on this device; OAuth connection is not active."
+                            } else {
+                                message = if (urdu) "اکاؤنٹ لنک محفوظ نہیں ہوسکا؛ آپ کی درج کردہ معلومات برقرار ہیں۔ دوبارہ کوشش کریں۔" else "The account link could not be saved. Your entries are still here; please retry."
+                            }
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (urdu) "اکاؤنٹ لنک محفوظ کریں" else "Save account link") }
                     if (ownAccounts.isNotEmpty()) {
@@ -199,13 +205,25 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
                         if (postMemberNo.isBlank() || postMemberName.isBlank() || headline.isBlank() || body.isBlank()) {
                             message = if (urdu) "ممبرشپ نمبر، نام، سرخی اور خبر کا متن لازمی ہے۔" else "Membership number, name, headline and news text are required."
                         } else {
-                            val record = MemberSocialDraft(System.currentTimeMillis().toString(), postMemberNo.trim(), postMemberName.trim(),
-                                headline.trim(), body.trim(), selectedPlatforms.joinToString(", "), System.currentTimeMillis())
-                            drafts.add(0, record)
-                            saveSocialDrafts(context, drafts.toList())
-                            registerDraftForPerformance(context, record)
-                            message = if (urdu) "خبر کا مسودہ محفوظ ہوگیا اور کارکردگی رجسٹر میں زیرِ تصدیق درج ہوگیا؛ ابھی کوئی پوائنٹ نہیں ملا اور سوشل میڈیا پر پوسٹ نہیں ہوئی۔" else "Draft saved and added to the performance register as pending review; no points awarded and nothing posted to social media."
-                            headline = ""; body = ""; selectedPlatforms.clear()
+                            val record = pendingDraftForRetry ?: MemberSocialDraft(
+                                System.currentTimeMillis().toString(), postMemberNo.trim(), postMemberName.trim(),
+                                headline.trim(), body.trim(), selectedPlatforms.joinToString(", "), System.currentTimeMillis()
+                            ).also { pendingDraftForRetry = it }
+
+                            val alreadySaved = drafts.any { it.id == record.id }
+                            val draftSaved = alreadySaved || saveSocialDrafts(context, listOf(record) + drafts.toList())
+                            if (!draftSaved) {
+                                message = if (urdu) "خبر فون میں محفوظ نہیں ہوسکی؛ معلومات فارم میں برقرار ہیں، دوبارہ کوشش کریں۔" else "The draft could not be saved. Your entries remain in the form; please retry."
+                            } else {
+                                if (!alreadySaved) drafts.add(0, record)
+                                if (registerDraftForPerformance(context, record)) {
+                                    pendingDraftForRetry = null
+                                    message = if (urdu) "خبر محفوظ ہوگئی اور کارکردگی رجسٹر میں زیرِ تصدیق درج ہوگئی؛ ابھی کوئی پوائنٹ نہیں ملا اور سوشل میڈیا پر پوسٹ نہیں ہوئی۔" else "Draft saved and added to the performance register as pending review; no points awarded and nothing posted to social media."
+                                    headline = ""; body = ""; selectedPlatforms.clear()
+                                } else {
+                                    message = if (urdu) "خبر کا مسودہ محفوظ ہے، لیکن کارکردگی رجسٹر میں اندراج مکمل نہیں ہوا۔ اسی بٹن کو دوبارہ دبائیں؛ خبر دوبارہ نقل نہیں ہوگی۔" else "The draft is saved, but its performance entry is still pending. Press this button again; the draft will not be duplicated."
+                                }
+                            }
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (urdu) "مسودہ محفوظ کریں" else "Save draft") }
                 }
