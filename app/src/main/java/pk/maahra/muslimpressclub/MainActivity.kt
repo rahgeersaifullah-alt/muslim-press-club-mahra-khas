@@ -98,8 +98,8 @@ private fun DatePanel() {
     val dayName = SimpleDateFormat("EEEE", Locale("ur", "PK")).format(Date(now.timeInMillis))
     val gregorian = SimpleDateFormat("dd MMMM yyyy", Locale("ur", "PK")).format(Date(now.timeInMillis))
     val hijri = remember {
-        val islamic = IslamicCalendar(TimeZone.getTimeZone("Asia/Karachi"), ULocale("ar@calendar=islamic-umalqura"))
-        islamic.timeInMillis = now.timeInMillis
+        val islamic = IslamicCalendar(ULocale("ar@calendar=islamic-umalqura"))
+        islamic.setTimeInMillis(now.timeInMillis)
         val names = listOf("محرم", "صفر", "ربیع الاول", "ربیع الثانی", "جمادی الاول", "جمادی الثانی", "رجب", "شعبان", "رمضان", "شوال", "ذوالقعدہ", "ذوالحجہ")
         "${islamic.get(Calendar.DAY_OF_MONTH)} ${names[islamic.get(Calendar.MONTH)]} ${islamic.get(Calendar.YEAR)}ھ"
     }
