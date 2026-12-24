@@ -217,11 +217,14 @@ private fun loadRecords(context: Context, key: String): List<ClubRecord> {
     } catch (_: Exception) { emptyList() }
 }
 
-private fun saveRecords(context: Context, key: String, records: List<ClubRecord>) {
+private fun saveRecords(context: Context, key: String, records: List<ClubRecord>): Boolean = try {
+    val prefs = context.applicationContext.getSharedPreferences("club_records", Context.MODE_PRIVATE)
+    // Validate the existing value before replacing it, so malformed legacy data is never silently erased.
+    JSONArray(prefs.getString(key, "[]") ?: "[]")
     val array = JSONArray()
     records.forEach { r -> array.put(JSONObject().put("id",r.id).put("title",r.title).put("detail",r.detail).put("amount",r.amount)) }
-    context.getSharedPreferences("club_records", Context.MODE_PRIVATE).edit().putString(key,array.toString()).apply()
-}
+    prefs.edit().putString(key,array.toString()).commit()
+} catch (_: Exception) { false }
 
 @Composable
 fun ClubApp(context: Context) {
@@ -509,8 +512,13 @@ fun RecordScreen(context: Context, section: ClubSection, onBack: () -> Unit) {
                         if(first.isBlank()) message="براہِ کرم پہلی ضروری تفصیل درج کریں۔"
                         else {
                             val item=ClubRecord(System.currentTimeMillis().toString(),first.trim(),second.trim(),third.trim())
-                            records.add(0,item); saveRecords(context,section.id,records.toList())
-                            first=""; second=""; third=""; message="ریکارڈ محفوظ ہو گیا۔"
+                            val updated = listOf(item) + records.toList()
+                            if (saveRecords(context,section.id,updated)) {
+                                records.add(0,item)
+                                first=""; second=""; third=""; message="ریکارڈ محفوظ ہو گیا۔"
+                            } else {
+                                message="ریکارڈ محفوظ نہیں ہوسکا؛ پرانا ڈیٹا برقرار ہے، دوبارہ کوشش کریں۔"
+                            }
                         }
                     },modifier=Modifier.fillMaxWidth()) { Text("ریکارڈ محفوظ کریں") }
                     if(message.isNotBlank()) Text(message,color=Navy,fontSize=12.sp)
@@ -526,7 +534,14 @@ fun RecordScreen(context: Context, section: ClubSection, onBack: () -> Unit) {
                             Text(record.title,color=Ink,fontWeight=FontWeight.Bold,fontSize=16.sp)
                             if(record.detail.isNotBlank()) Text(record.detail,color=Color.DarkGray,fontSize=13.sp,textAlign=TextAlign.End)
                             if(record.amount.isNotBlank()) Text(record.amount,color=Navy,fontWeight=FontWeight.SemiBold,fontSize=13.sp)
-                            TextButton(onClick={records.remove(record);saveRecords(context,section.id,records.toList())}) { Text("ریکارڈ حذف کریں",color=Color(0xFFB3261E)) }
+                            TextButton(onClick={
+                                val updated = records.filterNot { it.id == record.id }
+                                if (saveRecords(context,section.id,updated)) {
+                                    records.remove(record); message="ریکارڈ حذف ہوگیا۔"
+                                } else {
+                                    message="حذف محفوظ نہیں ہوسکا؛ پرانا ریکارڈ برقرار ہے۔"
+                                }
+                            }) { Text("ریکارڈ حذف کریں",color=Color(0xFFB3261E)) }
                         }
                     }
                 }
