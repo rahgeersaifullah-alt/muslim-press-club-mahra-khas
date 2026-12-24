@@ -95,11 +95,11 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF173F2C)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text("اشتہارات اور معاہدوں کا رجسٹر", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("معاہدہ، وصولی، سابقہ بقایا اور واجب الادا", color = Color(0xFFD8B45A), fontSize = 11.sp)
+                Text(appText(LocalAppLanguage.current, "اشتہارات اور معاہدوں کا رجسٹر", "Advertisements & Contracts Register"), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(appText(LocalAppLanguage.current, "معاہدہ، وصولی، سابقہ بقایا اور واجب الادا", "Contracts, collections, previous balances and receivables"), color = Color(0xFFD8B45A), fontSize = 11.sp)
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,19 +113,19 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                        Text("نیا اشتہاری معاہدہ درج کریں", color = Color(0xFF173F2C), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(advertiser, { advertiser = it }, Modifier.fillMaxWidth(), label = { Text("اشتہار دہندہ / رابطہ شخص") }, singleLine = true)
-                        OutlinedTextField(organization, { organization = it }, Modifier.fillMaxWidth(), label = { Text("ادارہ / کمپنی / کاروبار") }, singleLine = true)
-                        OutlinedTextField(phone, { phone = it }, Modifier.fillMaxWidth(), label = { Text("رابطہ نمبر") }, singleLine = true)
-                        OutlinedTextField(campaign, { campaign = it }, Modifier.fillMaxWidth(), label = { Text("اشتہار / مہم کا عنوان") }, singleLine = true)
-                        OutlinedTextField(placement, { placement = it }, Modifier.fillMaxWidth(), label = { Text("تشہیر کی جگہ / نوعیت") }, singleLine = true)
-                        OutlinedTextField(contractNo, { contractNo = it }, Modifier.fillMaxWidth(), label = { Text("معاہدہ / آرڈر نمبر") }, singleLine = true)
-                        OutlinedTextField(contractDate, { contractDate = it }, Modifier.fillMaxWidth(), label = { Text("معاہدے کی تاریخ") }, singleLine = true)
-                        OutlinedTextField(startDate, { startDate = it }, Modifier.fillMaxWidth(), label = { Text("اشتہار شروع ہونے کی تاریخ") }, singleLine = true)
-                        OutlinedTextField(endDate, { endDate = it }, Modifier.fillMaxWidth(), label = { Text("اشتہار ختم ہونے کی تاریخ") }, singleLine = true)
-                        OutlinedTextField(agreed, { agreed = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("معاہدے کی کل رقم (روپے)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                        OutlinedTextField(arrears, { arrears = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text("سابقہ سالوں کا بقایا (روپے)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                        OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text("شرائط، حوالہ اور اضافی تفصیل") }, minLines = 2)
+                        Text(appText(LocalAppLanguage.current, "نیا اشتہاری معاہدہ درج کریں", "Create Advertising Contract"), color = Color(0xFF173F2C), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(advertiser, { advertiser = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اشتہار دہندہ / رابطہ شخص", "Advertiser / Contact Person")) }, singleLine = true)
+                        OutlinedTextField(organization, { organization = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "ادارہ / کمپنی / کاروبار", "Organization / Company / Business")) }, singleLine = true)
+                        OutlinedTextField(phone, { phone = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "رابطہ نمبر", "Contact Number")) }, singleLine = true)
+                        OutlinedTextField(campaign, { campaign = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اشتہار / مہم کا عنوان", "Advertisement / Campaign Title")) }, singleLine = true)
+                        OutlinedTextField(placement, { placement = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "تشہیر کی جگہ / نوعیت", "Placement / Type of Promotion")) }, singleLine = true)
+                        OutlinedTextField(contractNo, { contractNo = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "معاہدہ / آرڈر نمبر", "Contract / Order Number")) }, singleLine = true)
+                        OutlinedTextField(contractDate, { contractDate = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "معاہدے کی تاریخ", "Contract Date")) }, singleLine = true)
+                        OutlinedTextField(startDate, { startDate = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اشتہار شروع ہونے کی تاریخ", "Advertisement Start Date")) }, singleLine = true)
+                        OutlinedTextField(endDate, { endDate = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اشتہار ختم ہونے کی تاریخ", "Advertisement End Date")) }, singleLine = true)
+                        OutlinedTextField(agreed, { agreed = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "معاہدے کی کل رقم (روپے)", "Total Contract Amount (PKR)")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                        OutlinedTextField(arrears, { arrears = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "سابقہ سالوں کا بقایا (روپے)", "Previous Years' Outstanding Balance (PKR)")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                        OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "شرائط، حوالہ اور اضافی تفصیل", "Terms, Reference and Additional Details")) }, minLines = 2)
                         Button(onClick = {
                             val a = agreed.toLongOrNull(); val old = arrears.toLongOrNull()
                             if (advertiser.isBlank() || campaign.isBlank() || a == null || a <= 0L || old == null || old < 0L || contractDate.isBlank()) message = "اشتہار دہندہ، مہم، درست رقم اور تاریخ درج کریں۔"
@@ -137,13 +137,13 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
                                     advertiser = ""; organization = ""; phone = ""; campaign = ""; contractNo = ""; startDate = ""; endDate = ""; agreed = ""; arrears = "0"; note = ""
                                 } else { contracts.remove(c); message = "ریکارڈ محفوظ نہیں ہوا؛ دوبارہ کوشش کریں۔" }
                             }
-                        }, Modifier.fillMaxWidth()) { Text("معاہدہ محفوظ کریں") }
+                        }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "معاہدہ محفوظ کریں", "Save Contract")) }
                         if (message.isNotBlank()) Text(message, color = Color(0xFF173F2C), fontSize = 12.sp)
                     }
                 }
             }
-            item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("اشتہار دہندہ، ادارہ، مہم یا معاہدہ تلاش کریں") }, singleLine = true) }
-            item { Text("اشتہاری معاہدے اور ادائیگیاں", Modifier.fillMaxWidth(), textAlign = TextAlign.End, color = Color(0xFF173F2C), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            item { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اشتہار دہندہ، ادارہ، مہم یا معاہدہ تلاش کریں", "Search Advertiser, Organization, Campaign or Contract")) }, singleLine = true) }
+            item { Text(appText(LocalAppLanguage.current, "اشتہاری معاہدے اور ادائیگیاں", "Advertising Contracts and Payments"), Modifier.fillMaxWidth(), textAlign = TextAlign.End, color = Color(0xFF173F2C), fontWeight = FontWeight.Bold, fontSize = 17.sp) }
             items(contracts.filter { listOf(it.advertiser, it.organization, it.campaign, it.contractNo).any { v -> v.contains(query, true) } }, key = { it.id }) { c ->
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
@@ -159,9 +159,9 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
                         if (c.note.isNotBlank()) Text(c.note, fontSize = 12.sp, textAlign = TextAlign.End)
                         Text("ادائیگیوں کا ریکارڈ (" + c.payments.size + ")", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF173F2C))
                         c.payments.forEach { p -> Text(p.date + " • " + adMoney(p.amount) + " • " + p.method + " • " + p.reference, fontSize = 11.sp, textAlign = TextAlign.End) }
-                        if (c.status == "ACTIVE" && c.balance > 0) Button(onClick = { paymentTarget = c; paymentAmount = ""; paymentReference = "" }, Modifier.fillMaxWidth()) { Text("وصولی درج کریں") }
-                        if (c.status == "ACTIVE") TextButton(onClick = { closeTarget = c }) { Text("معاہدہ بند / مکمل کریں", color = Color(0xFFB3261E)) }
-                        else Text("معاہدہ بند / غیر فعال", color = Color.Gray, fontSize = 11.sp)
+                        if (c.status == "ACTIVE" && c.balance > 0) Button(onClick = { paymentTarget = c; paymentAmount = ""; paymentReference = "" }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "وصولی درج کریں", "Record Collection")) }
+                        if (c.status == "ACTIVE") TextButton(onClick = { closeTarget = c }) { Text(appText(LocalAppLanguage.current, "معاہدہ بند / مکمل کریں", "Close / Complete Contract"), color = Color(0xFFB3261E)) }
+                        else Text(appText(LocalAppLanguage.current, "معاہدہ بند / غیر فعال", "Close / Deactivate Contract"), color = Color.Gray, fontSize = 11.sp)
                     }
                 }
             }
@@ -180,14 +180,14 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
     }
 
     paymentTarget?.let { target ->
-        AlertDialog(onDismissRequest = { paymentTarget = null }, title = { Text("اشتہار کی وصولی درج کریں") },
+        AlertDialog(onDismissRequest = { paymentTarget = null }, title = { Text(appText(LocalAppLanguage.current, "اشتہار کی وصولی درج کریں", "Record Advertisement Collection")) },
             text = {
                 Column {
                     Text(target.advertiser + " • باقی " + adMoney(target.balance))
-                    OutlinedTextField(paymentAmount, { paymentAmount = it.filter(Char::isDigit) }, label = { Text("وصول شدہ رقم") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                    OutlinedTextField(paymentDate, { paymentDate = it }, label = { Text("تاریخ") }, singleLine = true)
-                    OutlinedTextField(paymentMethod, { paymentMethod = it }, label = { Text("ادائیگی کا طریقہ") }, singleLine = true)
-                    OutlinedTextField(paymentReference, { paymentReference = it }, label = { Text("رسید / حوالہ نمبر") }, singleLine = true)
+                    OutlinedTextField(paymentAmount, { paymentAmount = it.filter(Char::isDigit) }, label = { Text(appText(LocalAppLanguage.current, "وصول شدہ رقم", "Amount Received")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                    OutlinedTextField(paymentDate, { paymentDate = it }, label = { Text(appText(LocalAppLanguage.current, "تاریخ", "Date")) }, singleLine = true)
+                    OutlinedTextField(paymentMethod, { paymentMethod = it }, label = { Text(appText(LocalAppLanguage.current, "ادائیگی کا طریقہ", "Payment Method")) }, singleLine = true)
+                    OutlinedTextField(paymentReference, { paymentReference = it }, label = { Text(appText(LocalAppLanguage.current, "رسید / حوالہ نمبر", "Receipt / Reference Number")) }, singleLine = true)
                 }
             },
             confirmButton = { TextButton(onClick = {
@@ -203,12 +203,12 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
                     }
                     paymentTarget = null
                 }
-            }) { Text("وصولی محفوظ کریں") } },
-            dismissButton = { TextButton(onClick = { paymentTarget = null }) { Text("منسوخ") } })
+            }) { Text(appText(LocalAppLanguage.current, "وصولی محفوظ کریں", "Save Collection")) } },
+            dismissButton = { TextButton(onClick = { paymentTarget = null }) { Text(appText(LocalAppLanguage.current, "منسوخ", "Cancel")) } })
     }
     closeTarget?.let { target ->
-        AlertDialog(onDismissRequest = { closeTarget = null }, title = { Text("معاہدہ بند کریں؟") },
-            text = { Text("معاہدہ حذف نہیں ہوگا؛ بقایا رقم اور تمام ادائیگیاں محفوظ رہیں گی۔") },
+        AlertDialog(onDismissRequest = { closeTarget = null }, title = { Text(appText(LocalAppLanguage.current, "معاہدہ بند کریں؟", "Close Contract?")) },
+            text = { Text(appText(LocalAppLanguage.current, "معاہدہ حذف نہیں ہوگا؛ بقایا رقم اور تمام ادائیگیاں محفوظ رہیں گی۔", "The contract will not be deleted; outstanding balance and all payments will be retained.")) },
             confirmButton = { TextButton(onClick = {
                 val index = contracts.indexOfFirst { it.id == target.id }
                 if (index >= 0) {
@@ -216,8 +216,8 @@ fun AdvertisingScreen(context: Context, onBack: () -> Unit) {
                     if (!AdvertisingStorage.save(context, contracts.toList())) contracts[index] = target
                 }
                 closeTarget = null
-            }) { Text("بند کریں") } },
-            dismissButton = { TextButton(onClick = { closeTarget = null }) { Text("واپس") } })
+            }) { Text(appText(LocalAppLanguage.current, "بند کریں", "Close")) } },
+            dismissButton = { TextButton(onClick = { closeTarget = null }) { Text(appText(LocalAppLanguage.current, "واپس", "Back")) } })
     }
 }
 

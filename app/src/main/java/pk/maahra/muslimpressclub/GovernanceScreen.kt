@@ -164,11 +164,11 @@ fun GovernanceScreen(context: Context, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text("دستور، حلف نامہ اور انتظامی رہنما", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text("ہر موضوع الگ • سپر ایڈمن کے لیے ترمیم", color = Color(0xFFD8B45A), fontSize = 11.sp)
+                Text(appText(LocalAppLanguage.current, "دستور، حلف نامہ اور انتظامی رہنما", "Constitution, Oath and Governance Guide"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(appText(LocalAppLanguage.current, "ہر موضوع الگ • سپر ایڈمن کے لیے ترمیم", "Separate topics • Super Admin can edit"), color = Color(0xFFD8B45A), fontSize = 11.sp)
             }
         }
         Text("اہم: یہ ابتدائی قابلِ ترمیم مسودے ہیں۔ حتمی نفاذ کے لیے جنرل باڈی/مجاز فورم کی قرارداد، تاریخ اور دستخط درج کریں۔", Modifier.fillMaxWidth().padding(12.dp), color = Color(0xFF76571B), fontSize = 12.sp, textAlign = TextAlign.End)
@@ -185,18 +185,18 @@ fun GovernanceScreen(context: Context, onBack: () -> Unit) {
             item {
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
-                        Text("منتخب موضوع میں ترمیم", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("موضوع کا عنوان") }, singleLine = true)
-                        OutlinedTextField(body, { body = it }, Modifier.fillMaxWidth().heightIn(min = 240.dp), label = { Text("مکمل تفصیل / شقیں") }, minLines = 10)
+                        Text(appText(LocalAppLanguage.current, "منتخب موضوع میں ترمیم", "Edit Selected Topic"), color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "موضوع کا عنوان", "Topic Title")) }, singleLine = true)
+                        OutlinedTextField(body, { body = it }, Modifier.fillMaxWidth().heightIn(min = 240.dp), label = { Text(appText(LocalAppLanguage.current, "مکمل تفصیل / شقیں", "Full Details / Clauses")) }, minLines = 10)
                         Button(onClick = {
                             val updated = selected.copy(title = title.trim(), body = body.trim(), updatedAt = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale("ur","PK")).format(Date()))
                             val all = topics.map { if (it.id == selected.id) updated else it }
                             if (title.isNotBlank() && body.isNotBlank() && saveGovernance(context, all)) {
                                 topics.clear(); topics.addAll(all); message = "موضوع محفوظ ہوگیا۔ سابقہ موضوعات اور دوسرے شعبوں کا ڈیٹا برقرار ہے۔"
                             } else message = "عنوان/تفصیل خالی نہ ہو؛ محفوظ کرنے میں مسئلہ ہوا۔"
-                        }, Modifier.fillMaxWidth()) { Text("تبدیلی محفوظ کریں") }
-                        OutlinedButton(onClick = { pdfLauncher.launch("MPC_${selected.id}.pdf") }, Modifier.fillMaxWidth()) { Text("اس موضوع کی PDF بنائیں") }
-                        OutlinedButton(onClick = { imageLauncher.launch("MPC_${selected.id}_poster.png") }, Modifier.fillMaxWidth()) { Text("اس موضوع کا پوسٹر / تصویر بنائیں") }
+                        }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "تبدیلی محفوظ کریں", "Save Changes")) }
+                        OutlinedButton(onClick = { pdfLauncher.launch("MPC_${selected.id}.pdf") }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "اس موضوع کی PDF بنائیں", "Create PDF for This Topic")) }
+                        OutlinedButton(onClick = { imageLauncher.launch("MPC_${selected.id}_poster.png") }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "اس موضوع کا پوسٹر / تصویر بنائیں", "Create Poster / Image for This Topic")) }
                         if (message.isNotBlank()) Text(message, color = Color(0xFF123D2B), fontSize = 12.sp, textAlign = TextAlign.End)
                     }
                 }

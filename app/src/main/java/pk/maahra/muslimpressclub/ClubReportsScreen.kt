@@ -169,15 +169,15 @@ fun ClubReportsScreen(context:Context,onBack:()->Unit) {
     val choices=listOf("عمومی رپورٹ","مالیات","رسید بک","اشتہارات","ممبران","کارکردگی","حاضری","انتخابات","عہدوں اور فیس کی تاریخ")
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
-            Text("واپس",color=Color.White,modifier=Modifier.clickable{onBack()}.padding(8.dp));Spacer(Modifier.weight(1f))
-            Text("رپورٹس اور برآمد",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"),color=Color.White,modifier=Modifier.clickable{onBack()}.padding(8.dp));Spacer(Modifier.weight(1f))
+            Text(appText(LocalAppLanguage.current, "رپورٹس اور برآمد", "Reports & Export"),color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),horizontalAlignment=Alignment.End) {
-            Text("رپورٹ کا شعبہ منتخب کریں",fontSize=18.sp,fontWeight=FontWeight.Bold,color=Color(0xFF173F2C))
+            Text(appText(LocalAppLanguage.current, "رپورٹ کا شعبہ منتخب کریں", "Select Report Module"),fontSize=18.sp,fontWeight=FontWeight.Bold,color=Color(0xFF173F2C))
             choices.forEach { item -> Row(Modifier.fillMaxWidth().clickable{section=item}.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(selected=section==item,onClick={section=item});Spacer(Modifier.weight(1f));Text(item)} }
             Text("رپورٹ میں موجودہ محفوظ ریکارڈ شامل ہوگا۔ PDF فائل Downloads/MuslimPressClub میں اور JPG تصویر Pictures/MuslimPressClub میں محفوظ ہوگی۔",fontSize=12.sp,color=Color.DarkGray,textAlign=TextAlign.End,modifier=Modifier.padding(vertical=12.dp))
-            Button(onClick={val s=reportSnapshot(context,section);message=if(createReportPdf(context,s))"PDF رپورٹ کامیابی سے محفوظ ہوگئی۔" else "PDF محفوظ نہیں ہوسکی۔ دوبارہ کوشش کریں۔"},modifier=Modifier.fillMaxWidth()){Text("PDF رپورٹ بنائیں")}
-            OutlinedButton(onClick={val s=reportSnapshot(context,section);message=if(createReportJpg(context,s))"JPG تصویر کامیابی سے محفوظ ہوگئی۔" else "JPG محفوظ نہیں ہوسکی۔ دوبارہ کوشش کریں۔"},modifier=Modifier.fillMaxWidth()){Text("JPG تصویر بنائیں")}
+            Button(onClick={val s=reportSnapshot(context,section);message=if(createReportPdf(context,s))"PDF رپورٹ کامیابی سے محفوظ ہوگئی۔" else "PDF محفوظ نہیں ہوسکی۔ دوبارہ کوشش کریں۔"},modifier=Modifier.fillMaxWidth()){Text(appText(LocalAppLanguage.current, "PDF رپورٹ بنائیں", "Generate PDF Report"))}
+            OutlinedButton(onClick={val s=reportSnapshot(context,section);message=if(createReportJpg(context,s))"JPG تصویر کامیابی سے محفوظ ہوگئی۔" else "JPG محفوظ نہیں ہوسکی۔ دوبارہ کوشش کریں۔"},modifier=Modifier.fillMaxWidth()){Text(appText(LocalAppLanguage.current, "JPG تصویر بنائیں", "Create JPG Image"))}
             if(message.isNotBlank())Text(message,color=Color(0xFF173F2C),fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
         }
     }

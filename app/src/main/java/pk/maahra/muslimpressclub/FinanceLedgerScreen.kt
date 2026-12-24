@@ -92,18 +92,18 @@ fun FinanceLedgerScreen(context: Context, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF173F2C)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text("مکمل مالیاتی کھاتہ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("آمدن، اخراجات اور بیلنس", color = Color(0xFFD8B45A), fontSize = 12.sp)
+                Text(appText(LocalAppLanguage.current, "مکمل مالیاتی کھاتہ", "Complete Finance Ledger"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(appText(LocalAppLanguage.current, "آمدن، اخراجات اور بیلنس", "Income, expenses and balance"), color = Color(0xFFD8B45A), fontSize = 12.sp)
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                        Text("مالی خلاصہ", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF173F2C))
+                        Text(appText(LocalAppLanguage.current, "مالی خلاصہ", "Financial Summary"), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF173F2C))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             LedgerSummary("آمدن", money(income), Color(0xFF26734D))
                             LedgerSummary("اخراجات", money(expense), Color(0xFFB3261E))
@@ -116,19 +116,19 @@ fun FinanceLedgerScreen(context: Context, onBack: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                        Text("نیا مالی اندراج", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF173F2C))
+                        Text(appText(LocalAppLanguage.current, "نیا مالی اندراج", "New Financial Entry"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF173F2C))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("آمدن", "خرچ").forEach { choice ->
                                 FilterChip(selected = kind == choice, onClick = { kind = choice }, label = { Text(choice) }, modifier = Modifier.weight(1f))
                             }
                         }
-                        OutlinedTextField(category, { category = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مد / زمرہ، مثلاً ممبر فیس، اشتہار، عطیہ") }, singleLine = true)
-                        OutlinedTextField(party, { party = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم دینے یا وصول کرنے والے کا نام") }, singleLine = true)
-                        OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم (روپے)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
-                        OutlinedTextField(date, { date = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تاریخ (YYYY-MM-DD)") }, singleLine = true)
-                        OutlinedTextField(method, { method = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ادائیگی کا طریقہ: نقد / بینک / آن لائن") }, singleLine = true)
-                        OutlinedTextField(reference, { reference = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رسید / بینک ٹرانزیکشن / حوالہ نمبر") }, singleLine = true)
-                        OutlinedTextField(note, { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفصیل، سابقہ بقایا یا اضافی نوٹ") }, minLines = 2)
+                        OutlinedTextField(category, { category = it }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "مد / زمرہ، مثلاً ممبر فیس، اشتہار، عطیہ", "Category, e.g. membership fee, advertisement, donation")) }, singleLine = true)
+                        OutlinedTextField(party, { party = it }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "رقم دینے یا وصول کرنے والے کا نام", "Payer / Recipient Name")) }, singleLine = true)
+                        OutlinedTextField(amount, { amount = it.filter(Char::isDigit) }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "رقم (روپے)", "Amount (PKR)")) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true)
+                        OutlinedTextField(date, { date = it }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "تاریخ (YYYY-MM-DD)", "Date (YYYY-MM-DD)")) }, singleLine = true)
+                        OutlinedTextField(method, { method = it }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "ادائیگی کا طریقہ: نقد / بینک / آن لائن", "Payment Method: Cash / Bank / Online")) }, singleLine = true)
+                        OutlinedTextField(reference, { reference = it }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "رسید / بینک ٹرانزیکشن / حوالہ نمبر", "Receipt / Bank Transaction / Reference Number")) }, singleLine = true)
+                        OutlinedTextField(note, { note = it }, modifier = Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "تفصیل، سابقہ بقایا یا اضافی نوٹ", "Details, previous balance or additional note")) }, minLines = 2)
                         Button(onClick = {
                             val parsed = amount.toLongOrNull()
                             if (category.isBlank() || party.isBlank() || parsed == null || parsed <= 0L || date.isBlank()) {
@@ -144,7 +144,7 @@ fun FinanceLedgerScreen(context: Context, onBack: () -> Unit) {
                                     message = "محفوظ کرنے میں مسئلہ آیا؛ دوبارہ کوشش کریں۔"
                                 }
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("مالی اندراج محفوظ کریں") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "مالی اندراج محفوظ کریں", "Save Financial Entry")) }
                         if (message.isNotBlank()) Text(message, color = Color(0xFF173F2C), fontSize = 12.sp)
                     }
                 }
@@ -193,7 +193,7 @@ fun FinanceLedgerScreen(context: Context, onBack: () -> Unit) {
             text = {
                 Column {
                     Text("یہ اندراج حذف نہیں ہوگا؛ منسوخ حیثیت کے ساتھ محفوظ رہے گا۔")
-                    OutlinedTextField(cancelReason, { cancelReason = it }, label = { Text("منسوخی کی وجہ (ضروری)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(cancelReason, { cancelReason = it }, label = { Text(appText(LocalAppLanguage.current, "منسوخی کی وجہ (ضروری)", "Cancellation Reason (Required)")) }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -210,9 +210,9 @@ fun FinanceLedgerScreen(context: Context, onBack: () -> Unit) {
                         }
                         cancelTarget = null
                     }
-                }) { Text("تصدیق") }
+                }) { Text(appText(LocalAppLanguage.current, "تصدیق", "Confirm")) }
             },
-            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text("واپس") } }
+            dismissButton = { TextButton(onClick = { cancelTarget = null }) { Text(appText(LocalAppLanguage.current, "واپس", "Back")) } }
         )
     }
 }

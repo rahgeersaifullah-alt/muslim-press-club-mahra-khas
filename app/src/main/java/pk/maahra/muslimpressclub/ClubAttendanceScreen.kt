@@ -80,21 +80,21 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
  val fine=when{status=="غیر حاضر"->300.0;status=="رخصت"->0.0;durationMinutes==null->0.0;else->(300.0*late/durationMinutes).coerceIn(0.0,300.0)}
  Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))){
   Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-   TextButton(onClick=onBack){Text("واپس",color=Color.White)};Spacer(Modifier.weight(1f));Text("اجلاس حاضری اور تاخیر",color=Color.White,fontWeight=FontWeight.Bold,fontSize=18.sp)
+   TextButton(onClick=onBack){Text(appText(LocalAppLanguage.current, "واپس", "Back"),color=Color.White)};Spacer(Modifier.weight(1f));Text(appText(LocalAppLanguage.current, "اجلاس حاضری اور تاخیر", "Meeting Attendance & Lateness"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=18.sp)
   }
   Column(Modifier.weight(1f).padding(12.dp)){
    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)){
     Column(Modifier.fillMaxWidth().padding(12.dp),horizontalAlignment=Alignment.End){
-     Text("حاضری درج کریں",color=Color(0xFF123D2B),fontWeight=FontWeight.Bold,fontSize=17.sp)
-     OutlinedTextField(meeting,{meeting=it},label={Text("اجلاس / میٹنگ کا عنوان")},modifier=Modifier.fillMaxWidth())
+     Text(appText(LocalAppLanguage.current, "حاضری درج کریں", "Record Attendance"),color=Color(0xFF123D2B),fontWeight=FontWeight.Bold,fontSize=17.sp)
+     OutlinedTextField(meeting,{meeting=it},label={Text(appText(LocalAppLanguage.current, "اجلاس / میٹنگ کا عنوان", "Meeting Title"))},modifier=Modifier.fillMaxWidth())
      OutlinedButton(onClick={
       val mins=duration.toIntOrNull()
       if(meeting.isBlank()||date.isBlank()||attendanceMinutes(scheduled)==null||mins==null||mins<=0) message="نوٹیفکیشن کے لیے عنوان، تاریخ، درست وقت اور دورانیہ درج کریں۔"
       else { val endTotal=(attendanceMinutes(scheduled)!!+mins)%1440; val end=String.format(Locale.US,"%02d:%02d",endTotal/60,endTotal%60); val text="مسلم پریس کلب ماہڑہ خاص\nاجلاس: $meeting\nتاریخ: $date\nآغاز: $scheduled\nاختتام: $end\nدورانیہ: $mins منٹ\nوقت پر تشریف لائیں۔ مکمل غیر حاضری پر 300 روپے اور تاخیر پر 300 روپے کو اجلاس کے دورانیے کے تناسب سے جرمانہ ہوگا۔ ماہانہ ممبرشپ فیس الگ ہے۔"; val send=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text); context.startActivity(Intent.createChooser(send,"اجلاس کا نوٹیفکیشن شیئر کریں")) }
-     },modifier=Modifier.fillMaxWidth()){Text("اجلاس کا نوٹیفکیشن تیار / شیئر کریں")}
+     },modifier=Modifier.fillMaxWidth()){Text(appText(LocalAppLanguage.current, "اجلاس کا نوٹیفکیشن تیار / شیئر کریں", "Create / Share Meeting Notice"))}
 
-     OutlinedTextField(date,{date=it},label={Text("تاریخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(memberNo,{memberNo=it},label={Text("ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(date,{date=it},label={Text(appText(LocalAppLanguage.current, "تاریخ YYYY-MM-DD", "Date YYYY-MM-DD"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(memberNo,{memberNo=it},label={Text(appText(LocalAppLanguage.current, "ممبرشپ نمبر", "Membership Number"))},modifier=Modifier.fillMaxWidth())
      val memberName=attendanceMemberName(context,memberNo)
      Text(if(memberNo.isBlank())"ممبرشپ نمبر درج کریں" else if(memberName!=null)"رجسٹرڈ رکن: "+memberName else "یہ نمبر ممبران کے ریکارڈ میں موجود نہیں",modifier=Modifier.fillMaxWidth(),color=if(memberName==null&&memberNo.isNotBlank())Color(0xFFB3261E)else Color(0xFF237447),fontSize=12.sp)
      QrAttendanceScanner(context){ payload ->
@@ -102,14 +102,14 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
       if(found==null) message="یہ QR کوڈ کلب کے کسی رجسٹرڈ ممبر کا نہیں ہے۔"
       else { memberNo=found.first; date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()); arrival=SimpleDateFormat("HH:mm",Locale.US).format(Date()); status="حاضر"; message="QR تصدیق ہوگئی: "+found.second+"؛ وقت خود درج ہوگیا۔" }
      }
-     OutlinedTextField(scheduled,{scheduled=it},label={Text("اجلاس کا مقررہ وقت (24 گھنٹے، HH:mm)")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(duration,{duration=it.filter{ch->ch.isDigit()}},label={Text("اجلاس کا دورانیہ منٹس میں (مثلاً 60، 90، 120)")},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(scheduled,{scheduled=it},label={Text(appText(LocalAppLanguage.current, "اجلاس کا مقررہ وقت (24 گھنٹے، HH:mm)", "Scheduled Meeting Time (24-hour, HH:mm)"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(duration,{duration=it.filter{ch->ch.isDigit()}},label={Text(appText(LocalAppLanguage.current, "اجلاس کا دورانیہ منٹس میں (مثلاً 60، 90، 120)", "Meeting Duration in Minutes (e.g. 60, 90, 120)"))},modifier=Modifier.fillMaxWidth())
      ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it},modifier=Modifier.fillMaxWidth()){
-      OutlinedTextField(value=status,onValueChange={},readOnly=true,label={Text("حاضری کی کیفیت")},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
+      OutlinedTextField(value=status,onValueChange={},readOnly=true,label={Text(appText(LocalAppLanguage.current, "حاضری کی کیفیت", "Attendance Status"))},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
       ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){statuses.forEach{s->DropdownMenuItem(text={Text(s)},onClick={status=s;expanded=false})}}
      }
-     OutlinedTextField(arrival,{arrival=it},label={Text("آمد کا وقت (HH:mm، اگر حاضر ہوں)")},modifier=Modifier.fillMaxWidth())
-     OutlinedTextField(notes,{notes=it},label={Text("نوٹس / غیر حاضری کی وجہ")},modifier=Modifier.fillMaxWidth(),minLines=2)
+     OutlinedTextField(arrival,{arrival=it},label={Text(appText(LocalAppLanguage.current, "آمد کا وقت (HH:mm، اگر حاضر ہوں)", "Arrival Time (HH:mm, if present)"))},modifier=Modifier.fillMaxWidth())
+     OutlinedTextField(notes,{notes=it},label={Text(appText(LocalAppLanguage.current, "نوٹس / غیر حاضری کی وجہ", "Notes / Reason for Absence"))},modifier=Modifier.fillMaxWidth(),minLines=2)
      Text("حساب شدہ تاخیر: "+late+" منٹ • متوقع جرمانہ: "+String.format(Locale.US,"%.2f",fine)+" روپے",modifier=Modifier.fillMaxWidth(),color=Color(0xFF8A6A22),fontWeight=FontWeight.Bold)
      Button(onClick={
       val name=attendanceMemberName(context,memberNo)
@@ -121,13 +121,13 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
        entries.any{it.meeting.equals(meeting.trim(),true)&&it.date==date.trim()&&it.memberNo.equals(memberNo.trim(),true)}->message="اس اجلاس میں اس رکن کی حاضری پہلے درج ہے۔"
        else->{entries.add(0,AttendanceEntry(System.currentTimeMillis().toString(),meeting.trim(),date.trim(),memberNo.trim(),name,status,scheduled.trim(),arrival.trim(),late,notes.trim(),durationMinutes!!,fine));saveAttendance(context,entries.toList());memberNo="";arrival="";notes="";message="حاضری محفوظ ہوگئی۔"}
       }
-     },modifier=Modifier.fillMaxWidth()){Text("حاضری محفوظ کریں")}
+     },modifier=Modifier.fillMaxWidth()){Text(appText(LocalAppLanguage.current, "حاضری محفوظ کریں", "Save Attendance"))}
      if(message.isNotBlank())Text(message,modifier=Modifier.fillMaxWidth(),color=Color(0xFF123D2B))
     }
    }
    Row(Modifier.fillMaxWidth().padding(vertical=8.dp),horizontalArrangement=Arrangement.SpaceBetween){Text("رخصت: "+leave,color=Color.Gray);Text("غیر حاضر: "+absent,color=Color(0xFFB3261E));Text("حاضر: "+present,color=Color(0xFF237447),fontWeight=FontWeight.Bold)}
    Text("اس فہرست کے اجلاس جرمانے: "+String.format(Locale.US,"%.2f",totalFines)+" روپے • ماہانہ ممبرشپ فیس اس سے الگ ہے",modifier=Modifier.fillMaxWidth(),color=Color(0xFFB3261E),fontWeight=FontWeight.Bold)
-   OutlinedTextField(search,{search=it},label={Text("اجلاس، تاریخ، نام یا نمبر سے تلاش")},modifier=Modifier.fillMaxWidth())
+   OutlinedTextField(search,{search=it},label={Text(appText(LocalAppLanguage.current, "اجلاس، تاریخ، نام یا نمبر سے تلاش", "Search by meeting, date, name or number"))},modifier=Modifier.fillMaxWidth())
    LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(vertical=8.dp)){
     items(filtered,key={it.id}){e->Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color.White)){
      Column(Modifier.fillMaxWidth().padding(10.dp),horizontalAlignment=Alignment.End){
@@ -135,7 +135,7 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
       Text("مقررہ: "+e.scheduled+" • دورانیہ: "+e.durationMinutes+" منٹ • آمد: "+(e.arrival.ifBlank{"—"})+" • تاخیر: "+e.lateMinutes+" منٹ",fontSize=12.sp)
       Text("اجلاس جرمانہ: "+String.format(Locale.US,"%.2f",e.fineAmount)+" روپے",fontWeight=FontWeight.Bold,color=Color(0xFFB3261E))
       if(e.notes.isNotBlank())Text(e.notes,fontSize=12.sp,color=Color.Gray)
-      TextButton(onClick={entries.remove(e);saveAttendance(context,entries.toList())}){Text("یہ حاضری حذف کریں",color=Color(0xFFB3261E))}
+      TextButton(onClick={entries.remove(e);saveAttendance(context,entries.toList())}){Text(appText(LocalAppLanguage.current, "یہ حاضری حذف کریں", "Delete This Attendance"),color=Color(0xFFB3261E))}
      }
     }}
    }

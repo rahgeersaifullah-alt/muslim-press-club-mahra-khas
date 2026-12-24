@@ -105,11 +105,11 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text("ایڈمن اجازت نامے", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("تحریری منظوری، مدت اور منسوخی کا رجسٹر", color = Color(0xFFD8B45A), fontSize = 11.sp)
+                Text(appText(LocalAppLanguage.current, "ایڈمن اجازت نامے", "Administrator Permissions"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(appText(LocalAppLanguage.current, "تحریری منظوری، مدت اور منسوخی کا رجسٹر", "Register of written approvals, validity and revocations"), color = Color(0xFFD8B45A), fontSize = 11.sp)
             }
         }
         Column(Modifier.weight(1f).fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
@@ -120,13 +120,13 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("ایڈمن کا پورا نام") }, singleLine = true)
-            OutlinedTextField(memberNo, { memberNo = it }, Modifier.fillMaxWidth(), label = { Text("ممبرشپ نمبر") }, singleLine = true)
-            OutlinedTextField(authorizationNo, { authorizationNo = it }, Modifier.fillMaxWidth(), label = { Text("اجازت نامہ / قرارداد نمبر") }, singleLine = true)
-            OutlinedTextField(issuedOn, { issuedOn = it }, Modifier.fillMaxWidth(), label = { Text("اجراء کی تاریخ (DD-MM-YYYY)") }, singleLine = true)
-            OutlinedTextField(validUntil, { validUntil = it }, Modifier.fillMaxWidth(), label = { Text("آخری مؤثر تاریخ (DD-MM-YYYY)") }, singleLine = true)
-            OutlinedTextField(reason, { reason = it }, Modifier.fillMaxWidth(), label = { Text("اختیار دینے کی وجہ / منظوری کی تفصیل") }, minLines = 2)
-            Text("اجازت دیے جانے والے شعبے", Modifier.fillMaxWidth().padding(top = 10.dp), color = Color(0xFF1B3027), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "ایڈمن کا پورا نام", "Administrator Full Name")) }, singleLine = true)
+            OutlinedTextField(memberNo, { memberNo = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "ممبرشپ نمبر", "Membership Number")) }, singleLine = true)
+            OutlinedTextField(authorizationNo, { authorizationNo = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اجازت نامہ / قرارداد نمبر", "Authorization / Resolution Number")) }, singleLine = true)
+            OutlinedTextField(issuedOn, { issuedOn = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اجراء کی تاریخ (DD-MM-YYYY)", "Issue Date (DD-MM-YYYY)")) }, singleLine = true)
+            OutlinedTextField(validUntil, { validUntil = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "آخری مؤثر تاریخ (DD-MM-YYYY)", "Valid Until (DD-MM-YYYY)")) }, singleLine = true)
+            OutlinedTextField(reason, { reason = it }, Modifier.fillMaxWidth(), label = { Text(appText(LocalAppLanguage.current, "اختیار دینے کی وجہ / منظوری کی تفصیل", "Reason / Approval Details")) }, minLines = 2)
+            Text(appText(LocalAppLanguage.current, "اجازت دیے جانے والے شعبے", "Modules to Grant Access To"), Modifier.fillMaxWidth().padding(top = 10.dp), color = Color(0xFF1B3027), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
             accessAreas.forEach { area ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = area in selected, onCheckedChange = { checked ->
@@ -155,7 +155,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                         message = "اجازت نامہ محفوظ ہوگیا اور آڈٹ ریکارڈ درج ہوگیا۔"
                     } else message = "اجازت نامہ محفوظ نہیں ہو سکا؛ موجودہ فہرست تبدیل نہیں کی گئی۔"
                 }
-            }, Modifier.fillMaxWidth()) { Text("تحریری اجازت نامہ جاری کریں") }
+            }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "تحریری اجازت نامہ جاری کریں", "Issue Written Authorization")) }
             if (message.isNotBlank()) Text(message, Modifier.fillMaxWidth().padding(6.dp), color = Color(0xFF123D2B), textAlign = TextAlign.End)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { showAudit = !showAudit }) { Text(if (showAudit) "آڈٹ لاگ بند کریں" else "آڈٹ لاگ دیکھیں") }
@@ -198,7 +198,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                                     grants.addAll(updated)
                                     message = "اجازت نامہ منسوخ کر دیا گیا۔"
                                 } else message = "منسوخی محفوظ نہیں ہو سکی؛ اجازت نامہ فعال فہرست میں برقرار ہے."
-                            }) { Text("اجازت نامہ منسوخ کریں", color = Color(0xFFB3261E)) }
+                            }) { Text(appText(LocalAppLanguage.current, "اجازت نامہ منسوخ کریں", "Revoke Authorization"), color = Color(0xFFB3261E)) }
                             else Text("منسوخی کی تاریخ: ${grant.revokedOn}", color = Color(0xFFB3261E), fontSize = 11.sp)
                         }
                     }

@@ -27,9 +27,9 @@ fun UsageAuditScreen(context: Context, onBack: () -> Unit) {
     val log = remember(refresh, enabled) { UsageAudit.read(context) }
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
-            Text("ایپ استعمال اور وزٹ ریکارڈ", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(appText(LocalAppLanguage.current, "ایپ استعمال اور وزٹ ریکارڈ", "App Usage and Visit Records"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF4D8))) {
@@ -43,7 +43,7 @@ fun UsageAuditScreen(context: Context, onBack: () -> Unit) {
                 })
                 Spacer(Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("استعمال کے اعدادوشمار کی رضامندی", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold)
+                    Text(appText(LocalAppLanguage.current, "استعمال کے اعدادوشمار کی رضامندی", "Consent to Usage Analytics"), color = Color(0xFF123D2B), fontWeight = FontWeight.Bold)
                     Text(if (enabled) "فعال — صرف مقامی ریکارڈ" else "بند — کوئی نیا ریکارڈ نہیں", color = Color.Gray, fontSize = 11.sp)
                 }
             }
