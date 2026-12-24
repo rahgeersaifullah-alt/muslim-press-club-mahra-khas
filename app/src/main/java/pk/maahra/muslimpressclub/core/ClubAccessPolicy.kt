@@ -54,17 +54,23 @@ object ClubAccessPolicy {
         "backup_restore" to Rule(emptySet(), emptySet())
     )
 
+    private val userReadableModules = setOf("news", "notices", "meetings", "activities")
+
     fun isAllowed(session: ClubAccessSession, moduleId: String, action: ClubAction): Boolean {
         if (session.role == ClubRole.SUPER_ADMIN) return true
         if (session.role == ClubRole.USER) {
-            return action == ClubAction.READ && moduleId in rules.keys &&
-                moduleId !in setOf("settings", "admin_access", "backup_restore")
+            // Ordinary members receive read-only access to public club information only.
+            // Membership, finance, elections, reports and administration remain private.
+            return action == ClubAction.READ && moduleId in userReadableModules
         }
         if (!session.grantActive || session.memberNo.isBlank() || session.grantId.isBlank()) return false
         val rule = rules[moduleId] ?: return false
         return when (action) {
             ClubAction.READ -> session.permissions.any { it in rule.view }
-            ClubAction.CREATE, ClubAction.UPDATE, ClubAction.DELETE -> session.permissions.any { it in rule.write }
+            ClubAction.CREATE, ClubAction.UPDATE -> session.permissions.any { it in rule.write }
+            // No generic permission label grants deletion. Deletion must be explicitly
+            // introduced as its own permission after a separate approval workflow exists.
+            ClubAction.DELETE -> false
             ClubAction.APPROVE -> session.permissions.any { it in rule.approve }
             ClubAction.EXPORT -> session.permissions.any { it in rule.view }
             ClubAction.ADMINISTER -> ADMIN_SETTINGS in session.permissions && moduleId !in setOf("admin_access", "backup_restore")
