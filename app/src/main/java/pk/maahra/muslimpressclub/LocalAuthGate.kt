@@ -27,6 +27,15 @@ private const val AUTH_PREFS = "club_auth_v1"
 private const val AUTH_ITERATIONS = 120_000
 private const val AUTH_KEY_BITS = 256
 
+// noBackupFilesDir is cleared on uninstall and is not restored from Android backup.
+private fun isUnlockedForVersion(context: Context, version: Int): Boolean = try {
+    java.io.File(context.noBackupFilesDir, "admin_unlocked_version").readText() == version.toString()
+} catch (_: Exception) { false }
+
+private fun markUnlockedForVersion(context: Context, version: Int) {
+    runCatching { java.io.File(context.noBackupFilesDir, "admin_unlocked_version").writeText(version.toString()) }
+}
+
 private fun derivePinHash(pin: String, salt: ByteArray): ByteArray {
     val spec = PBEKeySpec(pin.toCharArray(), salt, AUTH_ITERATIONS, AUTH_KEY_BITS)
     return try {
@@ -74,7 +83,7 @@ fun LocalAuthGate(context: Context, content: @Composable () -> Unit) {
         } catch (_: Exception) { 1 }
     }
     var configured by remember { mutableStateOf(prefs.contains("owner_hash") && prefs.contains("owner_salt")) }
-    var unlocked by remember { mutableStateOf(prefs.getInt("unlocked_version", -1) == installedVersion) }
+    var unlocked by remember { mutableStateOf(isUnlockedForVersion(context, installedVersion)) }
     var pin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -132,13 +141,13 @@ fun LocalAuthGate(context: Context, content: @Composable () -> Unit) {
                                     message = "دونوں PIN ایک جیسے نہیں ہیں۔"
                                 } else if (configured) {
                                     if (verifyOwnerPin(context, pin)) {
-                                        prefs.edit().putInt("unlocked_version", installedVersion).commit()
+                                        markUnlockedForVersion(context, installedVersion)
                                         unlocked = true
                                         message = ""
                                     } else message = "PIN درست نہیں۔ دوبارہ کوشش کریں۔"
                                 } else {
                                     if (createOwnerPin(context, pin)) {
-                                        prefs.edit().putInt("unlocked_version", installedVersion).commit()
+                                        markUnlockedForVersion(context, installedVersion)
                                         configured = true
                                         unlocked = true
                                         pin = ""
