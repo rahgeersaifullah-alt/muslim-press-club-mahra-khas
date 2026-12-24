@@ -141,7 +141,7 @@ private fun DateLine(label: String, value: String) {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ClubApp(applicationContext) }
+        setContent { ClubApp(this@MainActivity) }
     }
 }
 
