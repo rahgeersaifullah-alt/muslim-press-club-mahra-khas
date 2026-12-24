@@ -343,8 +343,8 @@ fun SectionCard(section: ClubSection, title: String = section.title, subtitle: S
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement=Arrangement.SpaceBetween, horizontalAlignment=Alignment.End) {
             Text(section.icon, fontSize=25.sp)
             Column(horizontalAlignment=Alignment.End) {
-                Text(section.title, color=Ink, fontWeight=FontWeight.Bold, fontSize=15.sp)
-                Text(section.subtitle, color=Color.Gray, fontSize=10.sp)
+                Text(title, color=Ink, fontWeight=FontWeight.Bold, fontSize=15.sp)
+                Text(subtitle, color=Color.Gray, fontSize=10.sp)
             }
         }
     }
