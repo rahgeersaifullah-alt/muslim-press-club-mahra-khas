@@ -12,8 +12,9 @@ import org.json.JSONArray
  * switching that module's UI to the new namespace.
  */
 class ModuleJsonStore(context: Context, moduleId: String) {
+    private val appContext = context.applicationContext
     private val module = ClubModuleRegistry.require(moduleId)
-    private val preferences = context.applicationContext.getSharedPreferences(
+    private val preferences = appContext.getSharedPreferences(
         "mpc_module_${module.id}_v1",
         Context.MODE_PRIVATE
     )
@@ -34,29 +35,17 @@ class ModuleJsonStore(context: Context, moduleId: String) {
     fun contains(key: String): Boolean = preferences.contains(key)
 
     /**
-     * Returns the legacy array without modifying it.
+     * Returns the legacy array without modifying or deleting the source.
      * The caller owns validation and the actual migration decision.
      */
     fun readLegacyRecords(): JSONArray? {
         val legacyKey = module.legacyRecordKey ?: return null
-        val raw = preferencesLegacy()?.getString(legacyKey, null) ?: return null
+        val raw = appContext.getSharedPreferences("club_records", Context.MODE_PRIVATE)
+            .getString(legacyKey, null) ?: return null
         return try {
             JSONArray(raw)
         } catch (_: Exception) {
             null
-        }
-    }
-
-    private fun preferencesLegacy() =
-        LegacyPreferences.context?.getSharedPreferences("club_records", Context.MODE_PRIVATE)
-
-    companion object LegacyPreferences {
-        @Volatile
-        internal var context: Context? = null
-
-        /** Call once from Application/Activity before requesting legacy data. */
-        fun attach(context: Context) {
-            this.context = context.applicationContext
         }
     }
 }
