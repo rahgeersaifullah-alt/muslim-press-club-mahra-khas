@@ -209,7 +209,23 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
 }
 
 private fun saveGrantAndAudit(context: Context, grants: List<LocalAdminGrant>, event: String, grant: LocalAdminGrant): Boolean {
-    val prefs = context.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
+    val prefs = context.applicationContext.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
+    // Fail closed: never replace either stored register if legacy JSON is unreadable.
+    // In particular, do not silently turn a damaged audit log into an empty one.
+    val existingGrants = try {
+        JSONArray(prefs.getString("grants", "[]") ?: "[]")
+    } catch (_: Exception) {
+        return false
+    }
+    val log = try {
+        JSONArray(prefs.getString("audit_log", "[]") ?: "[]")
+    } catch (_: Exception) {
+        return false
+    }
+    // Reject duplicate IDs rather than writing an ambiguous grant history.
+    val ids = grants.map { it.id }
+    if (ids.size != ids.toSet().size) return false
+
     val array = JSONArray()
     grants.forEach { item ->
         val permissions = JSONArray()
@@ -218,7 +234,6 @@ private fun saveGrantAndAudit(context: Context, grants: List<LocalAdminGrant>, e
             .put("permissions", permissions).put("validUntil", item.validUntil).put("authorizationNo", item.authorizationNo)
             .put("issuedOn", item.issuedOn).put("reason", item.reason).put("revoked", item.revoked).put("revokedOn", item.revokedOn))
     }
-    val log = try { JSONArray(prefs.getString("audit_log", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
     log.put(JSONObject().put("event", event).put("grantId", grant.id).put("name", grant.name)
         .put("authorizationNo", grant.authorizationNo).put("at", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())))
     return prefs.edit().putString("grants", array.toString()).putString("audit_log", log.toString()).commit()
