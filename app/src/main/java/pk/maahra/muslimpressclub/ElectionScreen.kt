@@ -70,10 +70,32 @@ private fun hashedBallotKey(year: String, office: String, memberNo: String): Str
     return digest.joinToString("") { "%02x".format(it) }
 }
 
-private fun writeBallots(context: Context, ballots: Set<String>) {
-    val a=JSONArray(); ballots.forEach { a.put(it) }
-    context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).edit()
-        .putString("ballots", a.toString()).apply()
+private fun commitBallot(context: Context, ballotKey: String, candidateId: String): Boolean {
+    return try {
+        val store = context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE)
+        val existingRaw = store.getString("ballots", "[]") ?: "[]"
+        val existingArray = JSONArray(existingRaw)
+        val existing = (0 until existingArray.length()).map { existingArray.getString(it) }.toMutableSet()
+        if (existing.contains(ballotKey)) return false
+
+        val countsRaw = store.getString("vote_counts", "{}") ?: "{}"
+        val counts = JSONObject(countsRaw)
+        val nextCount = counts.optInt(candidateId, 0) + 1
+        if (nextCount <= 0) return false
+        counts.put(candidateId, nextCount)
+        existing.add(ballotKey)
+        val ballotsArray = JSONArray()
+        existing.forEach { ballotsArray.put(it) }
+
+        // Both the one-vote marker and the tally are committed together.
+        store.edit()
+            .putString("ballots", ballotsArray.toString())
+            .putString("vote_counts", counts.toString())
+            .commit()
+    } catch (_: Exception) {
+        // Malformed existing election data is never replaced with empty data.
+        false
+    }
 }
 
 @Composable
@@ -168,13 +190,14 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                     chosen==null -> message="براہِ کرم امیدوار منتخب کریں۔"
                                     (ballots.contains(ballotKey) || ballots.contains(legacyBallotKey)) -> message="اس ووٹر کا اس عہدے کے لیے ووٹ پہلے درج ہو چکا ہے۔"
                                     else -> {
-                                        val store=context.getSharedPreferences("club_elections_v1",Context.MODE_PRIVATE)
-                                        val obj=try { JSONObject(store.getString("vote_counts","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
-                                        obj.put(chosen.id,obj.optInt(chosen.id,0)+1)
-                                        store.edit().putString("vote_counts",obj.toString()).apply()
-                                        ballots.add(ballotKey); writeBallots(context,ballots.toSet())
-                                        message="ووٹ محفوظ ہوگیا۔"
-                                        selectedCandidate=""
+                                        if (commitBallot(context, ballotKey, chosen.id)) {
+                                            ballots.add(ballotKey)
+                                            message="ووٹ اور ووٹنگ ریکارڈ کامیابی سے محفوظ ہوگیا۔"
+                                            selectedCandidate=""
+                                            voter=""
+                                        } else {
+                                            message="ووٹ محفوظ نہیں ہوسکا۔ ممکن ہے ووٹ پہلے درج ہو یا انتخابی ریکارڈ میں خرابی ہو؛ موجودہ ریکارڈ محفوظ رکھا گیا ہے۔"
+                                        }
                                     }
                                 }
                             },modifier=Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "ووٹ جمع کریں", "Submit Vote")) }
