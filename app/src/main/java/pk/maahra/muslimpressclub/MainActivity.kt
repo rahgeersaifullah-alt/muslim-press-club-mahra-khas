@@ -75,9 +75,9 @@ fun Dashboard(onOpen: (ClubSection) -> Unit) {
             Text("ڈیجیٹل انتظامی و صحافتی نظام", color = Color(0xFFE4EAF0), fontSize = 14.sp)
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SummaryPill("شعبے", "12")
-                SummaryPill("مرکزی نظام", "فعال")
-                SummaryPill("ورژن", "1.0")
+                SummaryPill("شعبے", "12", Modifier.weight(1f))
+                SummaryPill("مرکزی نظام", "فعال", Modifier.weight(1f))
+                SummaryPill("ورژن", "1.0", Modifier.weight(1f))
             }
         }
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.End) {
@@ -102,8 +102,8 @@ fun Dashboard(onOpen: (ClubSection) -> Unit) {
 }
 
 @Composable
-fun SummaryPill(label: String, value: String) {
-    Column(Modifier.weight(1f).background(Color(0xFF203A53), RoundedCornerShape(12.dp)).padding(10.dp),
+fun SummaryPill(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.background(Color(0xFF203A53), RoundedCornerShape(12.dp)).padding(10.dp),
         horizontalAlignment = Alignment.End) {
         Text(value, color = Gold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Text(label, color = Color.White, fontSize = 11.sp)
