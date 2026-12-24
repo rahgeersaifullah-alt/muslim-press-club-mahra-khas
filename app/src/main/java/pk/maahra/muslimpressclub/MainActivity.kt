@@ -375,14 +375,24 @@ private fun loadMemberProfiles(context: Context): List<MemberProfile> {
     } catch (_: Exception) { emptyList() }
 }
 
-private fun saveMemberProfiles(context: Context, profiles: List<MemberProfile>) {
-    val array = JSONArray()
-    profiles.forEach { profile ->
-        val fields = JSONArray()
-        profile.fields.forEach { fields.put(it) }
-        array.put(JSONObject().put("id", profile.id).put("fields", fields))
+private fun saveMemberProfiles(context: Context, profiles: List<MemberProfile>): Boolean {
+    return try {
+        val array = JSONArray()
+        profiles.forEach { profile ->
+            val fields = JSONArray()
+            profile.fields.forEach { fields.put(it) }
+            array.put(JSONObject().put("id", profile.id).put("fields", fields))
+        }
+        // commit() writes synchronously and reports disk-write failures. Do not
+        // show a success message or clear the form until this returns true.
+        context.applicationContext
+            .getSharedPreferences("club_members_v2", Context.MODE_PRIVATE)
+            .edit()
+            .putString("profiles", array.toString())
+            .commit()
+    } catch (_: Exception) {
+        false
     }
-    context.getSharedPreferences("club_members_v2", Context.MODE_PRIVATE).edit().putString("profiles", array.toString()).apply()
 }
 
 @Composable
@@ -414,10 +424,15 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
                     Button(onClick={
                         if(values[0].isBlank() || values[1].isBlank() || values[4].isBlank()) status="نام، ممبرشپ نمبر اور رپورٹ کا مہینہ درج کریں۔"
                         else {
-                            profiles.add(0, MemberProfile(System.currentTimeMillis().toString(), values.toList()))
-                            saveMemberProfiles(context, profiles.toList())
-                            repeat(values.size) { values[it]="" }
-                            status="ممبر کی ماہانہ پروفائل محفوظ ہوگئی۔"
+                            val newProfile = MemberProfile(System.currentTimeMillis().toString(), values.toList())
+                            val updatedProfiles = listOf(newProfile) + profiles.toList()
+                            if (saveMemberProfiles(context, updatedProfiles)) {
+                                profiles.add(0, newProfile)
+                                repeat(values.size) { values[it]="" }
+                                status="ممبر کی ماہانہ پروفائل کامیابی سے محفوظ ہوگئی۔"
+                            } else {
+                                status="ریکارڈ فون میں محفوظ نہیں ہوسکا۔ جگہ خالی کرکے دوبارہ کوشش کریں؛ درج شدہ معلومات فارم میں برقرار ہیں۔"
+                            }
                         }
                     }, modifier=Modifier.fillMaxWidth()) { Text("ممبر کی ماہانہ رپورٹ محفوظ کریں") }
                     if(status.isNotBlank()) Text(status, color=Navy, fontSize=12.sp)
@@ -444,7 +459,16 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
                                 }
                             }
                             Button(onClick={qrProfile=profile},modifier=Modifier.fillMaxWidth()){Text("اس ممبر کا QR کوڈ دکھائیں")}
-                            TextButton(onClick={profiles.remove(profile); saveMemberProfiles(context, profiles.toList()); expandedId=""; status="پروفائل حذف ہوگئی۔"}) { Text("یہ ماہانہ رپورٹ حذف کریں", color=Color(0xFFB3261E)) }
+                            TextButton(onClick={
+                                val updatedProfiles = profiles.filterNot { it.id == profile.id }
+                                if (saveMemberProfiles(context, updatedProfiles)) {
+                                    profiles.remove(profile)
+                                    expandedId=""
+                                    status="پروفائل حذف ہوگئی۔"
+                                } else {
+                                    status="حذف کرنے کی تبدیلی محفوظ نہیں ہوسکی؛ ریکارڈ برقرار ہے۔"
+                                }
+                            }) { Text("یہ ماہانہ رپورٹ حذف کریں", color=Color(0xFFB3261E)) }
                         }
                     }
                 }
