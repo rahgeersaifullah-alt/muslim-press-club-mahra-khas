@@ -2,6 +2,7 @@ package pk.maahra.muslimpressclub
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,9 +83,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
             Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("واپس", color = Color.White, modifier = Modifier.padding(8.dp).then(
-                Modifier
-            ))
+            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 Text("ایڈمن اجازت نامے", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
