@@ -65,6 +65,7 @@ private val sections = listOf(
     ClubSection("settings","ترتیبات","ایپ اور انتظامی نوٹس","⚙️", listOf("عنوان","تفصیل","حوالہ")),
     ClubSection("admin_access","ایڈمن اجازت نامے","سپر ایڈمن کے جاری کردہ اختیارات","🔐", listOf("ایڈمن کا نام","ممبرشپ نمبر","اجازت اور مدت")),
     ClubSection("backup_restore","بیک اَپ اور بحالی","ریکارڈ محفوظ کریں یا واپس لائیں","💾", listOf("مکمل بیک اَپ","محفوظ بحالی","ڈیٹا تحفظ")),
+    ClubSection("public_opinion","عوامی رائے اور ریفرنڈم","عوامی ووٹنگ، تحفظات اور تجاویز","🗳️", listOf("عوامی سوال","ووٹ اور نتائج","تحفظات اور تجاویز")),
     ClubSection("governance","دستور، حلف نامہ اور انتظامی رہنما","قواعد، الیکشن، عہدوں کے اختیارات اور حلف","📜", listOf("موضوع","تفصیل","منظوری / ترمیم")),
     ClubSection("usage_audit","ایپ وزٹ اور استعمال کا ریکارڈ","رضامندی کے ساتھ مقامی وزٹ اور سیشن لاگ","📈", listOf("وزٹ","وقت اور دورانیہ","ڈیوائس اور ایپ ورژن"))
 )
@@ -107,7 +108,7 @@ private fun bikramiDate(now: Calendar): BikramiDate {
 private fun DatePanel() {
     val now = remember { Calendar.getInstance(TimeZone.getTimeZone("Asia/Karachi"), Locale("en", "PK")) }
     val dayName = SimpleDateFormat("EEEE", Locale("ur", "PK")).format(Date(now.timeInMillis))
-    val gregorian = SimpleDateFormat("dd MMMM yyyy", Locale("ur", "PK")).format(Date(now.timeInMillis))
+    val gregorian = SimpleDateFormat("dd MMM yyyy", Locale("ur", "PK")).format(Date(now.timeInMillis))
     val hijri = remember {
         val islamic = IslamicCalendar(ULocale("ar@calendar=islamic-umalqura"))
         islamic.setTimeInMillis(now.timeInMillis)
@@ -115,40 +116,79 @@ private fun DatePanel() {
         "${islamic.get(Calendar.DAY_OF_MONTH)} ${names[islamic.get(Calendar.MONTH)]} ${islamic.get(Calendar.YEAR)}ھ"
     }
     val desi = bikramiDate(now)
+    val bikrami = "${desi.day} ${desi.month} ${desi.year}"
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        shape = RoundedCornerShape(22.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(14.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF174B35))
     ) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF236044), Color(0xFF0D2E22)))).padding(16.dp), horizontalAlignment = Alignment.End) {
-            Text("آج کا دن", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(dayName, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(12.dp))
-            DateLine("عیسوی تاریخ", gregorian)
-            DateLine("ہجری تاریخ", hijri)
-            DateLine("بکرمی تاریخ", "${desi.day} ${desi.month} ${desi.year} بکرمی" + if (desi.estimated) " (تخمینی)" else "")
-            Text("ہجری تاریخ تقویمی حساب کے مطابق ہے؛ سرکاری رؤیتِ ہلال سے ایک دن فرق ممکن ہے۔", color = Color(0xFFD6E5DA), fontSize = 10.sp, textAlign = TextAlign.End)
-            if (desi.estimated) Text("بکرمی تاریخ کے لیے 2026–2027 کے بعد مقامی سنگراند جدول کی توثیق درکار ہے۔", color = Color(0xFFFFD98A), fontSize = 10.sp, textAlign = TextAlign.End)
+        Row(
+            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF236044), Color(0xFF0D2E22)))).padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("بکرمی: $bikrami", color = Color.White, fontSize = 9.sp, maxLines = 1)
+            Text("ہجری: $hijri", color = Color.White, fontSize = 9.sp, maxLines = 1)
+            Text("عیسوی: $gregorian", color = Color.White, fontSize = 9.sp, maxLines = 1)
+            Text(dayName, color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
-    }
-}
-
-@Composable
-private fun DateLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
-        Text(label, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LocalAuthGate(this@MainActivity) { ClubApp(this@MainActivity) } }
+        setContent { AppEntryGate(this@MainActivity) }
     }
     override fun onResume() { super.onResume(); UsageAudit.startSession(this) }
     override fun onPause() { UsageAudit.endSession(this); super.onPause() }
+}
+
+@Composable
+private fun AppEntryGate(context: Context) {
+    var mode by remember { mutableStateOf("entry") }
+    when (mode) {
+        "public" -> PublicOpinionScreen(context, onBack = { mode = "entry" }, canManage = false)
+        "admin" -> LocalAuthGate(context) { ClubApp(context) }
+        else -> {
+            Column(
+                Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7)))).padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب", modifier = Modifier.size(112.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("مسلم پریس کلب", color = Navy, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Text("ماہڑہ خاص", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(26.dp))
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.End) {
+                        Text("عوامی رسائی", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("ریفرنڈم، عوامی رائے، تجاویز اور تحفظات کے لیے", color = Color.Gray, fontSize = 12.sp)
+                        Button(onClick = { mode = "public" }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text("عوامی رائے اور ریفرنڈم کھولیں")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.End) {
+                        Text("انتظامی رسائی", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("سپر ایڈمن PIN کے ذریعے انتظامی ڈیش بورڈ", color = Color.Gray, fontSize = 12.sp)
+                        OutlinedButton(onClick = { mode = "admin" }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text("انتظامی نظام میں لاگ اِن")
+                        }
+                    }
+                }
+                Text(
+                    "عوامی ریفرنڈم کے ووٹ اس وقت صرف اسی موبائل میں محفوظ ہوتے ہیں؛ مختلف موبائلوں کے مشترکہ نتائج کے لیے مرکزی آن لائن سرور ابھی درکار ہے۔",
+                    Modifier.fillMaxWidth().padding(top = 18.dp),
+                    color = Color(0xFF76571B), fontSize = 11.sp, textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
 }
 
 private fun loadRecords(context: Context, key: String): List<ClubRecord> {
@@ -192,6 +232,7 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "reports") ClubReportsScreen(context, onBack = { selected = null })
             else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
             else if (selected!!.id == "backup_restore") BackupRestoreScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "public_opinion") PublicOpinionScreen(context, onBack = { selected = null }, canManage = true)
             else if (selected!!.id == "governance") GovernanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "usage_audit") UsageAuditScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })

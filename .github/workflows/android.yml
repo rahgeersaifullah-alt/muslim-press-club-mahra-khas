@@ -2,10 +2,10 @@ name: Android Build
 
 on:
   push:
-    branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger" ]
+    branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger", "public-referendum-compact-date" ]
     tags: [ "v*" ]
   pull_request:
-    branches: [ "main", "modular-architecture-foundation", "access-policy-tests" ]
+    branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger" ]
   workflow_dispatch:
 
 permissions:
