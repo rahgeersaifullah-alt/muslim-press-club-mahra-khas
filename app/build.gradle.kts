@@ -1,3 +1,5 @@
+import java.net.URL
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -72,7 +74,7 @@ tasks.register("downloadNastaliqFont") {
     doLast {
         if (!nastaliqFont.exists()) {
             nastaliqFont.parentFile.mkdirs()
-            val fontUrl = java.net.URL("https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/NotoNastaliqUrdu%5Bwght%5D.ttf")
+            val fontUrl = URL("https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/NotoNastaliqUrdu%5Bwght%5D.ttf")
             fontUrl.openStream().use { input -> nastaliqFont.outputStream().use { output -> input.copyTo(output) } }
             check(nastaliqFont.length() > 100_000L) { "Downloaded Urdu font file is incomplete." }
         }
