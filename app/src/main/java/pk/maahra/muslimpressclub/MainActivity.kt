@@ -168,6 +168,13 @@ private fun saveRecords(context: Context, key: String, records: List<ClubRecord>
 @Composable
 fun ClubApp(context: Context) {
     var selected by remember { mutableStateOf<ClubSection?>(null) }
+    DisposableEffect(selected?.id) {
+        val opened = selected
+        val startedAt = System.currentTimeMillis()
+        onDispose {
+            if (opened != null) UsageAudit.logSectionExit(context, opened.id, opened.title, (System.currentTimeMillis() - startedAt).coerceAtLeast(0L) / 1000L)
+        }
+    }
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas)) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
             if (selected == null) Dashboard(context, onOpen = { selected = it })
