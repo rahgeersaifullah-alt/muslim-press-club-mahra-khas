@@ -3,6 +3,9 @@ package pk.maahra.muslimpressclub
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -69,6 +72,33 @@ private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>) 
             .put("headline", value.headline).put("body", value.body).put("platforms", value.platforms).put("createdAt", value.createdAt))
     }
     context.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("drafts", array.toString()).apply()
+}
+
+/**
+ * Adds a linked, pending item to the existing performance register.
+ * No points are awarded until club management verifies the contribution.
+ * The source marker prevents duplicate entries if the same draft is saved again.
+ */
+private fun registerDraftForPerformance(context: Context, draft: MemberSocialDraft) {
+    val prefs = context.getSharedPreferences("club_performance_v1", Context.MODE_PRIVATE)
+    val items = try { JSONArray(prefs.getString("items", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+    val sourceMarker = "SOCIAL_DRAFT_ID:${draft.id}"
+    for (i in 0 until items.length()) {
+        if (items.optJSONObject(i)?.optString("detail")?.contains(sourceMarker) == true) return
+    }
+    val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(draft.createdAt))
+    val entry = JSONObject()
+        .put("id", "social-${draft.id}")
+        .put("no", draft.memberNo)
+        .put("name", draft.memberName)
+        .put("kind", "سوشل میڈیا خبر (زیرِ تصدیق)")
+        .put("title", draft.headline)
+        .put("date", date)
+        .put("detail", "$sourceMarker | ${draft.body}")
+        .put("points", 0)
+        .put("approved", false)
+    items.put(0, entry)
+    prefs.edit().putString("items", items.toString()).apply()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -172,7 +202,8 @@ fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
                                 headline.trim(), body.trim(), selectedPlatforms.joinToString(", "), System.currentTimeMillis())
                             drafts.add(0, record)
                             saveSocialDrafts(context, drafts.toList())
-                            message = if (urdu) "خبر کا مسودہ مقامی طور پر محفوظ ہوگیا؛ کسی پلیٹ فارم پر پوسٹ نہیں کیا گیا۔" else "News draft saved locally; nothing was posted to any platform."
+                            registerDraftForPerformance(context, record)
+                            message = if (urdu) "خبر کا مسودہ محفوظ ہوگیا اور کارکردگی رجسٹر میں زیرِ تصدیق درج ہوگیا؛ ابھی کوئی پوائنٹ نہیں ملا اور سوشل میڈیا پر پوسٹ نہیں ہوئی۔" else "Draft saved and added to the performance register as pending review; no points awarded and nothing posted to social media."
                             headline = ""; body = ""; selectedPlatforms.clear()
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(if (urdu) "مسودہ محفوظ کریں" else "Save draft") }
