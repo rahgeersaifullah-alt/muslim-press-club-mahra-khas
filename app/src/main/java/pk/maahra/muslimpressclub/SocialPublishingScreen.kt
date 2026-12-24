@@ -53,8 +53,9 @@ private fun saveSocialAccounts(context: Context, values: List<MemberSocialAccoun
         array.put(JSONObject().put("memberNo", value.memberNo).put("memberName", value.memberName)
             .put("platform", value.platform).put("accountLabel", value.accountLabel).put("profileUrl", value.profileUrl))
     }
-    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("accounts", array.toString()).commit()
-}
+    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE)
+        .edit().putString("accounts", array.toString()).commit()
+} catch (_: Exception) { false }
 
 private fun readSocialDrafts(context: Context): List<MemberSocialDraft> = try {
     val array = JSONArray(context.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).getString("drafts", "[]") ?: "[]")
@@ -71,8 +72,9 @@ private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>):
         array.put(JSONObject().put("id", value.id).put("memberNo", value.memberNo).put("memberName", value.memberName)
             .put("headline", value.headline).put("body", value.body).put("platforms", value.platforms).put("createdAt", value.createdAt))
     }
-    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("drafts", array.toString()).commit()
-}
+    context.applicationContext.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE)
+        .edit().putString("drafts", array.toString()).commit()
+} catch (_: Exception) { false }
 
 /**
  * Adds a linked, pending item to the existing performance register.
@@ -81,24 +83,29 @@ private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>):
  */
 private fun registerDraftForPerformance(context: Context, draft: MemberSocialDraft): Boolean = try {
     val prefs = context.applicationContext.getSharedPreferences("club_performance_v1", Context.MODE_PRIVATE)
+    // Keep the existing register untouched if its stored JSON is unreadable.
     val items = JSONArray(prefs.getString("items", "[]") ?: "[]")
-    val sourceMarker = "SOCIAL_DRAFT_ID:${draft.id}"
-    for (i in 0 until items.length()) {
-        if (items.optJSONObject(i)?.optString("detail")?.contains(sourceMarker) == true) return true
+    val sourceMarker = "SOCIAL_DRAFT_ID:" + draft.id
+    val alreadyRegistered = (0 until items.length()).any { i ->
+        items.optJSONObject(i)?.optString("detail")?.contains(sourceMarker) == true
     }
-    val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(draft.createdAt))
-    val entry = JSONObject()
-        .put("id", "social-${draft.id}")
-        .put("no", draft.memberNo)
-        .put("name", draft.memberName)
-        .put("kind", "سوشل میڈیا خبر (زیرِ تصدیق)")
-        .put("title", draft.headline)
-        .put("date", date)
-        .put("detail", "$sourceMarker | ${draft.body}")
-        .put("points", 0)
-        .put("approved", false)
-    items.put(0, entry)
-    prefs.edit().putString("items", items.toString()).commit()
+    if (alreadyRegistered) {
+        true
+    } else {
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(draft.createdAt))
+        val entry = JSONObject()
+            .put("id", "social-" + draft.id)
+            .put("no", draft.memberNo)
+            .put("name", draft.memberName)
+            .put("kind", "سوشل میڈیا خبر (زیرِ تصدیق)")
+            .put("title", draft.headline)
+            .put("date", date)
+            .put("detail", sourceMarker + " | " + draft.body)
+            .put("points", 0)
+            .put("approved", false)
+        items.put(0, entry)
+        prefs.edit().putString("items", items.toString()).commit()
+    }
 } catch (_: Exception) { false }
 
 @OptIn(ExperimentalMaterial3Api::class)
