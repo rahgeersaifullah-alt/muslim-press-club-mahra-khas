@@ -37,7 +37,7 @@ private fun attendanceMemberName(context:Context,number:String):String? = try {
  val a=JSONArray(context.getSharedPreferences("club_members_v2",Context.MODE_PRIVATE).getString("profiles","[]") ?: "[]")
  (0 until a.length()).firstNotNullOfOrNull { i ->
   val fields=a.getJSONObject(i).optJSONArray("fields")
-  if(fields!=null && fields.length()>1 && fields.optString(1).trim().equals(number.trim(),true)) fields.optString(0).trim().ifBlank{null} else null
+  if(fields!=null && fields.length()>1 && fields.optString(1).trim().equals(number.trim(),true)) fields.optString(0).trim().takeIf{it.isNotEmpty()} else null
  }
 } catch(_:Exception){null}
 
