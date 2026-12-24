@@ -65,8 +65,14 @@ private fun verifyOwnerPin(context: Context, pin: String): Boolean {
 @Composable
 fun LocalAuthGate(context: Context, content: @Composable () -> Unit) {
     val prefs = remember { context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE) }
+    val installedVersion = remember {
+        try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode.toInt() else @Suppress("DEPRECATION") info.versionCode
+        } catch (_: Exception) { 1 }
+    }
     var configured by remember { mutableStateOf(prefs.contains("owner_hash") && prefs.contains("owner_salt")) }
-    var unlocked by remember { mutableStateOf(false) }
+    var unlocked by remember { mutableStateOf(prefs.getInt("unlocked_version", -1) == installedVersion) }
     var pin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -123,11 +129,13 @@ fun LocalAuthGate(context: Context, content: @Composable () -> Unit) {
                                     message = "دونوں PIN ایک جیسے نہیں ہیں۔"
                                 } else if (configured) {
                                     if (verifyOwnerPin(context, pin)) {
+                                        prefs.edit().putInt("unlocked_version", installedVersion).commit()
                                         unlocked = true
                                         message = ""
                                     } else message = "PIN درست نہیں۔ دوبارہ کوشش کریں۔"
                                 } else {
                                     if (createOwnerPin(context, pin)) {
+                                        prefs.edit().putInt("unlocked_version", installedVersion).commit()
                                         configured = true
                                         unlocked = true
                                         pin = ""
