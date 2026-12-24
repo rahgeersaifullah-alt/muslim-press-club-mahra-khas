@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-    branches: [ "main", "modular-architecture-foundation" ]
+    branches: [ "main", "modular-architecture-foundation", "access-policy-tests", "governance-usage-ledger" ]
     tags: [ "v*" ]
   pull_request:
     branches: [ "main", "modular-architecture-foundation" ]
