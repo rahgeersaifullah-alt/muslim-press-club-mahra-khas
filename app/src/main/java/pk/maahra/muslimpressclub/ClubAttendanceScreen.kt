@@ -100,7 +100,26 @@ fun ClubAttendanceScreen(context:Context,onBack:()->Unit){
      QrAttendanceScanner(context){ payload ->
       val found=attendanceMemberFromQr(context,payload)
       if(found==null) message="یہ QR کوڈ کلب کے کسی رجسٹرڈ ممبر کا نہیں ہے۔"
-      else { memberNo=found.first; date=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()); arrival=SimpleDateFormat("HH:mm",Locale.US).format(Date()); status="حاضر"; message="QR تصدیق ہوگئی: "+found.second+"؛ وقت خود درج ہوگیا۔" }
+      else {
+       val now=Date()
+       val scanDate=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(now)
+       val scanTime=SimpleDateFormat("HH:mm",Locale.US).format(now)
+       memberNo=found.first; date=scanDate; arrival=scanTime; status="حاضر"
+       when {
+        meeting.isBlank() -> message="ممبر کی تصدیق ہوگئی؛ پہلے اجلاس کا عنوان درج کریں، پھر دوبارہ اسکین کریں تاکہ حاضری خود محفوظ ہو۔"
+        scheduledMinutes==null || durationMinutes==null -> message="ممبر کی تصدیق ہوگئی؛ خودکار حاضری کے لیے مقررہ وقت اور اجلاس کا دورانیہ درست درج کریں۔"
+        entries.any{it.meeting.equals(meeting.trim(),true)&&it.date==scanDate&&it.memberNo.equals(found.first,true)} -> message="اس اجلاس میں اس ممبر کی حاضری پہلے ہی درج ہے۔"
+        else -> {
+         val scanMinutes=attendanceMinutes(scanTime) ?: 0
+         val scanLate=(scanMinutes-scheduledMinutes!!).coerceAtLeast(0).coerceAtMost(durationMinutes!!)
+         val scanFine=300.0*scanLate/durationMinutes!!
+         val entry=AttendanceEntry(System.currentTimeMillis().toString(),meeting.trim(),scanDate,found.first,found.second,"حاضر",scheduled.trim(),scanTime,scanLate,"QR اسکین کے ذریعے خودکار حاضری",durationMinutes!!,scanFine)
+         entries.add(0,entry); saveAttendance(context,entries.toList())
+         memberNo=""; arrival=""; notes=""
+         message="QR تصدیق ہوگئی؛ "+found.second+" کی حاضری خودکار طور پر محفوظ ہوگئی۔"
+        }
+       }
+      }
      }
      OutlinedTextField(scheduled,{scheduled=it},label={Text(appText(LocalAppLanguage.current, "اجلاس کا مقررہ وقت (24 گھنٹے، HH:mm)", "Scheduled Meeting Time (24-hour, HH:mm)"))},modifier=Modifier.fillMaxWidth())
      OutlinedTextField(duration,{duration=it.filter{ch->ch.isDigit()}},label={Text(appText(LocalAppLanguage.current, "اجلاس کا دورانیہ منٹس میں (مثلاً 60، 90، 120)", "Meeting Duration in Minutes (e.g. 60, 90, 120)"))},modifier=Modifier.fillMaxWidth())
