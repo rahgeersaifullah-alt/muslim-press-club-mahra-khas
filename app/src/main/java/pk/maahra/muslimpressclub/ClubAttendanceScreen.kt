@@ -15,8 +15,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 private data class AttendanceEntry(val id:String,val meeting:String,val date:String,val memberNo:String,val memberName:String,val status:String,val scheduled:String,val arrival:String,val lateMinutes:Int,val notes:String)
 
@@ -40,8 +42,13 @@ private fun attendanceMemberName(context:Context,number:String):String? = try {
 } catch(_:Exception){null}
 
 private fun attendanceMinutes(value:String):Int? = try {
- val t=LocalTime.parse(value.trim(),DateTimeFormatter.ofPattern("HH:mm"))
- t.hour*60+t.minute
+ val format=SimpleDateFormat("HH:mm",Locale.US).apply{isLenient=false}
+ val position=ParsePosition(0)
+ val parsed=format.parse(value.trim(),position)
+ if(parsed==null || position.index!=value.trim().length) null else {
+  val calendar=Calendar.getInstance().apply{time=parsed}
+  calendar.get(Calendar.HOUR_OF_DAY)*60+calendar.get(Calendar.MINUTE)
+ }
 } catch(_:Exception){null}
 
 @OptIn(ExperimentalMaterial3Api::class)
