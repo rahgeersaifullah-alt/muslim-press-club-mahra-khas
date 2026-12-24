@@ -49,6 +49,11 @@ object UsageAudit {
 
     fun startSession(context: Context) {
         if (!consentGiven(context)) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("first_launch_recorded", false)) {
+            append(context, "first_launch", "اس ڈیوائس پر پہلی رضامندی یافتہ ایپ اوپن؛ انسٹال وقت ${Date(context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime)}")
+            prefs.edit().putBoolean("first_launch_recorded", true).apply()
+        }
         val now = System.currentTimeMillis()
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SESSION_START, now).apply()
         append(context, "app_foreground", "ایپ کھولی/سامنے لائی گئی")
@@ -67,6 +72,9 @@ object UsageAudit {
 
     fun logSectionVisit(context: Context, sectionId: String, title: String) {
         append(context, "section_visit", "$title ($sectionId)")
+    }
+\n    fun logSectionExit(context: Context, sectionId: String, title: String, durationSeconds: Long) {
+        append(context, "section_exit", "$title ($sectionId)؛ دورانیہ $durationSeconds سیکنڈ")
     }
 
     fun eventCount(context: Context, eventName: String): Int {
