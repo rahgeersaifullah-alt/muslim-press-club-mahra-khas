@@ -101,12 +101,14 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(green).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(6.dp), fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text("عوامی رائے اور ریفرنڈم", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text("عوامی ووٹنگ • تحفظات • تجاویز", color = gold, fontSize = 11.sp)
+                Text(appText(LocalAppLanguage.current, "عوامی رائے اور ریفرنڈم", "Public Opinion & Referendum"), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(appText(LocalAppLanguage.current, "عوامی ووٹنگ • تحفظات • تجاویز", "Public voting • Concerns • Suggestions"), color = gold, fontSize = 10.sp)
             }
+            Spacer(Modifier.width(5.dp))
+            AppLanguageSwitch()
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (canManage) item {
@@ -144,7 +146,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                        Text("عوامی تحفظات اور تجاویز", color = green, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(appText(LocalAppLanguage.current, "عوامی تحفظات اور تجاویز", "Public concerns and suggestions"), color = green, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             listOf("تجویز", "تحفظ", "شکایت").forEach { c ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -160,7 +162,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
                                 PublicOpinionStore.saveFeedback(context, PublicFeedback(UUID.randomUUID().toString(), feedbackCategory, feedback.trim(), System.currentTimeMillis()))
                                 feedback = ""; message = "آپ کی رائے اس ڈیوائس میں محفوظ ہوگئی۔"
                             }
-                        }, Modifier.fillMaxWidth()) { Text("رائے محفوظ کریں") }
+                        }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "رائے محفوظ کریں", "Submit feedback")) }
                         Text("یہ موجودہ نسخہ مقامی ریکارڈ رکھتا ہے؛ عوام تک آن لائن ترسیل کے لیے محفوظ سرور اور شناخت/رازداری کا نظام درکار ہوگا۔", color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.End)
                     }
                 }
@@ -187,7 +189,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
                     }
                 }
             }
-            item { Text("دستیاب ریفرنڈمز", modifier = Modifier.fillMaxWidth(), color = green, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End) }
+            item { Text(appText(LocalAppLanguage.current, "دستیاب ریفرنڈمز", "Available referendums"), modifier = Modifier.fillMaxWidth(), color = green, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End) }
             items(polls, key = { it.id }) { poll ->
                 val voted = PublicOpinionStore.voted(context, poll.id)
                 var localChoice by remember(poll.id) { mutableIntStateOf(-1) }
@@ -208,9 +210,9 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
                                 val updated = polls.map { p -> if (p.id == poll.id) p.copy(counts = p.counts.mapIndexed { i, n -> if (i == localChoice) n + 1 else n }) else p }
                                 polls = updated; PublicOpinionStore.savePolls(context, polls); PublicOpinionStore.markVoted(context, poll.id); message = "ووٹ درج ہوگیا۔"
                             }
-                        }, Modifier.fillMaxWidth()) { Text("ووٹ جمع کریں") }
+                        }, Modifier.fillMaxWidth()) { Text(appText(LocalAppLanguage.current, "ووٹ جمع کریں", "Submit vote")) }
                         else Text(if (voted) "اس ڈیوائس سے ووٹ پہلے درج ہوچکا ہے۔" else "ووٹنگ بند ہے۔", color = Color.Gray, fontSize = 11.sp)
-                        Text("نتائج — اس ڈیوائس کے محفوظ ووٹ", color = gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
+                        Text(appText(LocalAppLanguage.current, "نتائج — اس ڈیوائس کے محفوظ ووٹ", "Results — votes saved on this device"), color = gold, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
                         poll.options.forEachIndexed { i, option ->
                             val total = poll.counts.sum().coerceAtLeast(1)
                             val pct = poll.counts[i] * 100 / total
@@ -220,7 +222,7 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
                         if (poll.open && canManage) TextButton(onClick = {
                             polls = polls.map { if (it.id == poll.id) it.copy(open = false) else it }
                             PublicOpinionStore.savePolls(context, polls); message = "ووٹنگ بند کردی گئی۔"
-                        }) { Text("ووٹنگ بند کریں") }
+                        }) { Text(appText(LocalAppLanguage.current, "ووٹنگ بند کریں", "Close voting")) }
                     }
                 }
             }
