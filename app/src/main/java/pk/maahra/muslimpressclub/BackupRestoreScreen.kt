@@ -30,7 +30,8 @@ private object ClubBackupStore {
         "club_records", "club_admin_grants_v1", "mpc_module_finance_v1",
         "mpc_module_receipts_v1", "mpc_module_ads_v1", "club_attendance_v1",
         "club_members_v2", "club_history_v1", "club_fee_policy_v1",
-        "club_performance_v1", "club_elections_v1"
+        "club_performance_v1", "club_elections_v1",
+        "mpc_public_opinion_v1", "mpc_usage_audit_v1"
     )
 
     fun export(context: Context): String {
