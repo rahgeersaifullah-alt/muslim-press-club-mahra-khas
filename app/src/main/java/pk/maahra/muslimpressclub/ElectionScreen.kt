@@ -1,0 +1,173 @@
+package pk.maahra.muslimpressclub
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+
+private data class ElectionCandidate(
+    val id: String, val year: String, val office: String, val name: String,
+    val memberNo: String, val symbol: String
+)
+
+private fun readCandidates(context: Context): List<ElectionCandidate> {
+    val raw = context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE)
+        .getString("candidates", "[]") ?: "[]"
+    return try {
+        val a = JSONArray(raw)
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            ElectionCandidate(o.optString("id"), o.optString("year"), o.optString("office"),
+                o.optString("name"), o.optString("memberNo"), o.optString("symbol"))
+        }
+    } catch (_: Exception) { emptyList() }
+}
+
+private fun writeCandidates(context: Context, list: List<ElectionCandidate>) {
+    val a = JSONArray()
+    list.forEach { c -> a.put(JSONObject().put("id", c.id).put("year", c.year)
+        .put("office", c.office).put("name", c.name).put("memberNo", c.memberNo).put("symbol", c.symbol)) }
+    context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).edit()
+        .putString("candidates", a.toString()).apply()
+}
+
+private fun readBallots(context: Context): Set<String> {
+    val raw = context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE)
+        .getString("ballots", "[]") ?: "[]"
+    return try { val a=JSONArray(raw); (0 until a.length()).map { a.optString(it) }.toSet() }
+    catch (_: Exception) { emptySet() }
+}
+
+private fun writeBallots(context: Context, ballots: Set<String>) {
+    val a=JSONArray(); ballots.forEach { a.put(it) }
+    context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).edit()
+        .putString("ballots", a.toString()).apply()
+}
+
+@Composable
+fun ElectionScreen(context: Context, onBack: () -> Unit) {
+    val candidates = remember { mutableStateListOf<ElectionCandidate>().also { it.addAll(readCandidates(context)) } }
+    val ballots = remember { mutableStateListOf<String>().also { it.addAll(readBallots(context)) } }
+    var year by remember { mutableStateOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString()) }
+    var office by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var memberNo by remember { mutableStateOf("") }
+    var symbol by remember { mutableStateOf("") }
+    var voter by remember { mutableStateOf("") }
+    var selectedCandidate by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var filterYear by remember { mutableStateOf(year) }
+    var filterOffice by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            Text("واپس", color=Color.White, modifier=Modifier.clickable { onBack() }.padding(8.dp))
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment=Alignment.End) {
+                Text("انتخابی نظام", color=Color.White, fontSize=20.sp, fontWeight=FontWeight.Bold)
+                Text("امیدوار، انتخابی نشان، ووٹنگ اور نتائج", color=Color(0xFFD8B45A), fontSize=11.sp)
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().padding(14.dp)) {
+            LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp), contentPadding=PaddingValues(bottom=24.dp)) {
+                item {
+                    Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment=Alignment.End) {
+                            Text("امیدوار کا اندراج", fontSize=18.sp, fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
+                            OutlinedTextField(year,{year=it},label={Text("انتخابی سال")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(office,{office=it},label={Text("عہدہ / شعبہ، مثلاً صدر یا جنرل سیکرٹری")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(name,{name=it},label={Text("امیدوار کا نام")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(memberNo,{memberNo=it},label={Text("امیدوار کا ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(symbol,{symbol=it},label={Text("انتخابی نشان")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            Button(onClick={
+                                if(year.isBlank() || office.isBlank() || name.isBlank() || memberNo.isBlank() || symbol.isBlank())
+                                    message="تمام امیدوارانہ تفصیلات درج کریں۔"
+                                else if(candidates.any { it.year==year.trim() && it.office.equals(office.trim(),true) && it.memberNo==memberNo.trim() })
+                                    message="یہ امیدوار اسی سال اور عہدے کے لیے پہلے سے درج ہے۔"
+                                else {
+                                    candidates.add(ElectionCandidate(System.currentTimeMillis().toString(),year.trim(),office.trim(),name.trim(),memberNo.trim(),symbol.trim()))
+                                    writeCandidates(context,candidates.toList()); name=""; memberNo=""; symbol=""
+                                    message="امیدوار محفوظ ہوگیا۔"
+                                }
+                            },modifier=Modifier.fillMaxWidth()) { Text("امیدوار محفوظ کریں") }
+                        }
+                    }
+                }
+                item {
+                    Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment=Alignment.End) {
+                            Text("براہِ راست ووٹنگ", fontSize=18.sp, fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
+                            OutlinedTextField(filterYear,{filterYear=it},label={Text("انتخابی سال")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(filterOffice,{filterOffice=it},label={Text("جس عہدے پر ووٹ دینا ہے")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            OutlinedTextField(voter,{voter=it},label={Text("ووٹر کا ممبرشپ نمبر")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                            val options=candidates.filter { it.year==filterYear.trim() && it.office.equals(filterOffice.trim(),true) }
+                            Text("امیدوار اور انتخابی نشان", modifier=Modifier.fillMaxWidth(), color=Color(0xFF123D2B), fontWeight=FontWeight.Bold)
+                            options.forEach { c ->
+                                Row(Modifier.fillMaxWidth().clickable { selectedCandidate=c.id }.padding(vertical=5.dp),
+                                    verticalAlignment=Alignment.CenterVertically) {
+                                    RadioButton(selected=selectedCandidate==c.id,onClick={selectedCandidate=c.id})
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f), horizontalAlignment=Alignment.End) {
+                                        Text(c.name, fontWeight=FontWeight.Bold)
+                                        Text("نشان: ${c.symbol} • ممبرشپ: ${c.memberNo}", fontSize=11.sp, color=Color.Gray)
+                                    }
+                                }
+                            }
+                            Button(onClick={
+                                val chosen=options.firstOrNull { it.id==selectedCandidate }
+                                val ballotKey="${filterYear.trim()}|${filterOffice.trim().lowercase()}|${voter.trim()}"
+                                when {
+                                    voter.isBlank() -> message="ووٹر کا ممبرشپ نمبر درج کریں۔"
+                                    options.isEmpty() -> message="اس سال اور عہدے کے امیدوار پہلے درج کریں۔"
+                                    chosen==null -> message="براہِ کرم امیدوار منتخب کریں۔"
+                                    ballots.contains(ballotKey) -> message="اس ووٹر کا اس عہدے کے لیے ووٹ پہلے درج ہو چکا ہے۔"
+                                    else -> {
+                                        val store=context.getSharedPreferences("club_elections_v1",Context.MODE_PRIVATE)
+                                        val votes=JSONArray(store.getString("vote_counts","{}") ?: "{}")
+                                        val obj=try { JSONObject(store.getString("vote_counts","{}") ?: "{}") } catch (_:Exception) { JSONObject() }
+                                        obj.put(chosen.id,obj.optInt(chosen.id,0)+1)
+                                        store.edit().putString("vote_counts",obj.toString()).apply()
+                                        ballots.add(ballotKey); writeBallots(context,ballots.toSet())
+                                        message="ووٹ محفوظ ہوگیا۔"
+                                        selectedCandidate=""
+                                    }
+                                }
+                            },modifier=Modifier.fillMaxWidth()) { Text("ووٹ جمع کریں") }
+                            Text("ووٹنگ نوٹ: یہ ابتدائی مقامی ووٹنگ ہے؛ ووٹر کی اہلیت اور شناخت انتظامیہ ممبرشپ ریکارڈ سے لازماً جانچے۔", color=Color(0xFF8A5A12), fontSize=11.sp)
+                        }
+                    }
+                }
+                item {
+                    Text("انتخابی نتائج اور امیدواروں کی تاریخ", modifier=Modifier.fillMaxWidth(), fontSize=18.sp,
+                        fontWeight=FontWeight.Bold, color=Color(0xFF123D2B))
+                }
+                items(candidates.sortedWith(compareByDescending<ElectionCandidate>{it.year}.thenBy{it.office})) { c ->
+                    val votes=context.getSharedPreferences("club_elections_v1",Context.MODE_PRIVATE)
+                        .getString("vote_counts","{}")?.let { try { JSONObject(it).optInt(c.id,0) } catch (_:Exception) { 0 } } ?: 0
+                    Card(Modifier.fillMaxWidth(), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment=Alignment.End) {
+                            Text("${c.year} • ${c.office}", color=Color(0xFF8A6A22), fontSize=12.sp)
+                            Text(c.name, color=Color(0xFF123D2B), fontWeight=FontWeight.Bold, fontSize=16.sp)
+                            Text("ممبرشپ: ${c.memberNo} • نشان: ${c.symbol} • ووٹ: $votes", fontSize=12.sp)
+                        }
+                    }
+                }
+            }
+            if(message.isNotBlank()) Text(message, color=Color(0xFF123D2B), fontSize=12.sp)
+        }
+    }
+}
