@@ -79,9 +79,9 @@ private fun wrapUrdu(text: String, paint: Paint, maxWidth: Float): List<String> 
     return out
 }
 
-private fun createTopicPdf(topic: GovernanceTopic): ByteArray {
+private fun drawRtlText(canvas: Canvas, text: String, x: Float, y: Float, paint: Paint) {\n    if (text.isNotEmpty()) canvas.drawTextRun(text, 0, text.length, 0, text.length, x, y, true, paint)\n}\n\nprivate fun createTopicPdf(topic: GovernanceTopic): ByteArray {
     val document = PdfDocument()
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(24, 61, 43); textSize = 18f; typeface = Typeface.create("sans-serif", Typeface.NORMAL); textAlign = Paint.Align.RIGHT; textDirection = Paint.DIRECTION_RTL }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(24, 61, 43); textSize = 18f; typeface = Typeface.create("sans-serif", Typeface.NORMAL); textAlign = Paint.Align.RIGHT }
     val titlePaint = Paint(paint).apply { textSize = 26f; typeface = Typeface.create("sans-serif", Typeface.BOLD) }
     val pageWidth = 595
     val pageHeight = 842
@@ -95,20 +95,20 @@ private fun createTopicPdf(topic: GovernanceTopic): ByteArray {
         val right = pageWidth - margin
         canvas.drawColor(android.graphics.Color.WHITE)
         titlePaint.color = android.graphics.Color.rgb(18, 61, 43)
-        canvas.drawText("مسلم پریس کلب ماہڑہ خاص", right, 58f, titlePaint)
+        drawRtlText(canvas, "مسلم پریس کلب ماہڑہ خاص", right, 58f, titlePaint)
         paint.textSize = 16f
-        canvas.drawText(topic.title, right, 94f, paint)
+        drawRtlText(canvas, topic.title, right, 94f, paint)
         paint.textSize = 11f
-        canvas.drawText("دستاویز کی حیثیت: قابلِ ترمیم مسودہ — منظوری کے بعد نافذ ہوگا", right, 120f, paint)
+        drawRtlText(canvas, "دستاویز کی حیثیت: قابلِ ترمیم مسودہ — منظوری کے بعد نافذ ہوگا", right, 120f, paint)
         paint.textSize = 14f
         var y = 158f
         while (lineIndex < lines.size && y < pageHeight - 55f) {
-            canvas.drawText(lines[lineIndex], right, y, paint)
+            drawRtlText(canvas, lines[lineIndex], right, y, paint)
             y += 25f
             lineIndex++
         }
         paint.textSize = 10f
-        canvas.drawText("تاریخِ اجرا/ترمیم: ${topic.updatedAt.ifBlank { "ابتدائی مسودہ" }}     صفحہ $pageNo", right, pageHeight - 25f, paint)
+        drawRtlText(canvas, "تاریخِ اجرا/ترمیم: ${topic.updatedAt.ifBlank { "ابتدائی مسودہ" }}     صفحہ $pageNo", right, pageHeight - 25f, paint)
         document.finishPage(page)
         pageNo++
         if (lineIndex >= lines.size) break
@@ -128,16 +128,16 @@ private fun createTopicPoster(topic: GovernanceTopic): ByteArray {
     val goldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(216, 180, 90); textSize = 28f; typeface = Typeface.create("sans-serif", Typeface.BOLD); textAlign = Paint.Align.RIGHT }
     val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(18, 61, 43) }
     canvas.drawRoundRect(36f, 36f, 1044f, 250f, 32f, 32f, bg)
-    canvas.drawText("مسلم پریس کلب ماہڑہ خاص", 990f, 112f, titlePaint)
-    canvas.drawText(topic.title, 990f, 190f, goldPaint)
+    drawRtlText(canvas, "مسلم پریس کلب ماہڑہ خاص", 990f, 112f, titlePaint)
+    drawRtlText(canvas, topic.title, 990f, 190f, goldPaint)
     bodyPaint.textSize = 30f
     val lines = wrapUrdu(topic.body, bodyPaint, 930f)
     var y = 330f
     lines.take(25).forEach { line ->
-        if (y < 1240f) { canvas.drawText(line, 990f, y, bodyPaint); y += 43f }
+        if (y < 1240f) { drawRtlText(canvas, line, 990f, y, bodyPaint); y += 43f }
     }
     val footer = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(18, 61, 43); textSize = 24f; textAlign = Paint.Align.RIGHT }
-    canvas.drawText("سرکاری حیثیت: مجاز اجلاس کی منظوری کے بعد", 990f, 1360f, footer)
+    drawRtlText(canvas, "سرکاری حیثیت: مجاز اجلاس کی منظوری کے بعد", 990f, 1360f, footer)
     val out = ByteArrayOutputStream()
     bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
     bitmap.recycle()
