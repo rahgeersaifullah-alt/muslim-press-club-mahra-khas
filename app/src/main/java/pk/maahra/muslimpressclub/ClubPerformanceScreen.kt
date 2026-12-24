@@ -24,8 +24,21 @@ private fun saveContributions(c:Context,l:List<Contribution>){
  val a=JSONArray();l.forEach{a.put(JSONObject().put("id",it.id).put("no",it.no).put("name",it.name).put("kind",it.kind).put("title",it.title).put("date",it.date).put("detail",it.detail).put("points",it.points).put("approved",it.approved))}
  c.getSharedPreferences("club_performance_v1",0).edit().putString("items",a.toString()).apply()
 }
+private fun performanceMemberExists(context: Context, memberNo: String): Boolean {
+ val raw = context.getSharedPreferences("club_members_v2", Context.MODE_PRIVATE)
+  .getString("profiles", "[]") ?: "[]"
+ return try {
+  val profiles = JSONArray(raw)
+  (0 until profiles.length()).any { i ->
+   val fields = profiles.getJSONObject(i).optJSONArray("fields")
+   fields != null && fields.length() > 1 &&
+    fields.optString(1).trim().equals(memberNo.trim(), ignoreCase = true)
+  }
+ } catch (_: Exception) { false }
+}
 private fun scoreFor(kind:String)=when(kind){"مستند خصوصی خبر"->10;"اہم خبر کا فالو اَپ"->8;"تصدیق شدہ خبر"->5;"اجلاس میں تجویز"->3;"ذمہ داری مکمل"->4;"پریس ریلیز / رپورٹ"->2;else->1}
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClubPerformanceScreen(context:Context,onBack:()->Unit){
  val entries=remember{mutableStateListOf<Contribution>().also{it.addAll(readContributions(context))}}
@@ -59,7 +72,7 @@ fun ClubPerformanceScreen(context:Context,onBack:()->Unit){
      }
      Button(onClick={
       if(name.isBlank()||no.isBlank()||title.isBlank()||date.isBlank())message="نام، ممبرشپ نمبر، عنوان اور تاریخ درج کریں۔"
-      else if(approved&&!isRegisteredMember(context,no))message="منظوری سے پہلے رکن کا نمبر ممبران کے ریکارڈ میں ہونا ضروری ہے۔"
+      else if(approved&&!performanceMemberExists(context,no))message="منظوری سے پہلے رکن کا نمبر ممبران کے ریکارڈ میں ہونا ضروری ہے۔"
       else{entries.add(0,Contribution(System.currentTimeMillis().toString(),no.trim(),name.trim(),kind,title.trim(),date.trim(),detail.trim(),scoreFor(kind),approved));saveContributions(context,entries.toList());name="";no="";title="";date="";detail="";approved=false;message="کارکردگی انٹری محفوظ ہوگئی۔"}
      },modifier=Modifier.fillMaxWidth()){Text("کارکردگی محفوظ کریں")}
     }
