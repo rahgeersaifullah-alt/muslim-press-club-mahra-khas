@@ -61,6 +61,59 @@ private fun reportSnapshot(context:Context, section:String):ClubReportSnapshot {
             for(i in 0 until a.length()){val o=a.optJSONObject(i) ?: continue; val contract=o.optLong("agreed"); val old=o.optLong("openingArrears"); val p=o.optJSONArray("payments") ?: JSONArray(); var got=0L; for(j in 0 until p.length()) got+=p.optJSONObject(j)?.optLong("amount") ?: 0L; agreed+=contract; arrears+=old; paid+=got; due+=(contract+old-got).coerceAtLeast(0); lines.add("${o.optString("advertiser")} | ${o.optString("campaign")} | Contract PKR $contract | Previous arrears PKR $old | Paid PKR $got | Due PKR ${(contract+old-got).coerceAtLeast(0)}") }
             lines.addAll(listOf("Contracts: ${a.length()}","Agreed amount (PKR): $agreed","Previous arrears (PKR): $arrears","Received (PKR): $paid","Outstanding (PKR): $due"))
         }
+        "کارکردگی" -> {
+            val a=moduleArray("club_performance_v1","items")
+            var approvedPoints=0
+            lines.addAll(listOf("Member Performance Register","Contributions: ${a.length()}"))
+            for(i in 0 until a.length()) {
+                val o=a.optJSONObject(i) ?: continue
+                val approved=o.optBoolean("approved")
+                if(approved) approvedPoints+=o.optInt("points")
+                lines.add("${o.optString("date")} | ${o.optString("name")} (${o.optString("no")}) | ${o.optString("kind")} | ${o.optString("title")} | Points: ${o.optInt("points")} | ${if(approved) "Approved" else "Pending"} | ${o.optString("detail")}")
+            }
+            lines.add("Approved points: $approvedPoints")
+        }
+        "حاضری" -> {
+            val a=moduleArray("club_attendance_v1","entries")
+            var present=0; var absent=0; var late=0
+            lines.addAll(listOf("Meeting Attendance Register","Attendance entries: ${a.length()}"))
+            for(i in 0 until a.length()) {
+                val o=a.optJSONObject(i) ?: continue
+                val status=o.optString("status")
+                if(status.contains("حاضر") || status.equals("PRESENT",true)) present++
+                if(status.contains("غیر حاضر") || status.equals("ABSENT",true)) absent++
+                if(o.optInt("lateMinutes")>0) late++
+                lines.add("${o.optString("date")} | ${o.optString("meeting")} | ${o.optString("memberName")} (${o.optString("memberNo")}) | $status | Arrival: ${o.optString("arrival")} | Late minutes: ${o.optInt("lateMinutes")} | Fine: ${o.optDouble("fineAmount")}")
+            }
+            lines.addAll(listOf("Present records: $present","Absent records: $absent","Late records: $late"))
+        }
+        "انتخابات" -> {
+            val a=moduleArray("club_elections_v1","candidates")
+            val votes=try { JSONObject(context.getSharedPreferences("club_elections_v1",Context.MODE_PRIVATE).getString("vote_counts","{}") ?: "{}") } catch(_:Exception) { JSONObject() }
+            lines.addAll(listOf("Election Candidates and Results","Candidates: ${a.length()}"))
+            for(i in 0 until a.length()) {
+                val o=a.optJSONObject(i) ?: continue
+                lines.add("${o.optString("year")} | ${o.optString("office")} | ${o.optString("name")} | Member: ${o.optString("memberNo")} | Symbol: ${o.optString("symbol")} | Votes: ${votes.optInt(o.optString("id"),0)}")
+            }
+            lines.add("Ballots recorded: ${moduleArray("club_elections_v1","ballots").length()}")
+        }
+        "عہدوں اور فیس کی تاریخ" -> {
+            val terms=moduleArray("club_history_v1","terms")
+            val fees=moduleArray("club_history_v1","fees")
+            lines.addAll(listOf("Office Terms and Membership Fees","Office terms: ${terms.length()}"))
+            for(i in 0 until terms.length()) {
+                val o=terms.optJSONObject(i) ?: continue
+                lines.add("${o.optString("no")} | ${o.optString("name")} | ${o.optString("office")} | ${o.optString("start")} - ${o.optString("end")}")
+            }
+            var due=0.0; var paid=0.0
+            lines.add("Fee records: ${fees.length()}")
+            for(i in 0 until fees.length()) {
+                val o=fees.optJSONObject(i) ?: continue
+                due+=o.optDouble("due"); paid+=o.optDouble("paid")
+                lines.add("${o.optString("month")} | ${o.optString("name")} (${o.optString("no")}) | Due: ${o.optDouble("due")} | Paid: ${o.optDouble("paid")} | Receipt: ${o.optString("receipt")} | ${o.optString("kind")}")
+            }
+            lines.addAll(listOf("Total fees due: $due","Total fees received: $paid","Outstanding: ${due-paid}"))
+        }
         "ممبران" -> {
             val a=moduleArray("club_members_v2","profiles")
             lines.add("Member Directory Summary")
@@ -113,7 +166,7 @@ private fun createReportJpg(context:Context,snapshot:ClubReportSnapshot):Boolean
 fun ClubReportsScreen(context:Context,onBack:()->Unit) {
     var section by remember{mutableStateOf("عمومی رپورٹ")}
     var message by remember{mutableStateOf("")}
-    val choices=listOf("عمومی رپورٹ","مالیات","رسید بک","اشتہارات","ممبران")
+    val choices=listOf("عمومی رپورٹ","مالیات","رسید بک","اشتہارات","ممبران","کارکردگی","حاضری","انتخابات","عہدوں اور فیس کی تاریخ")
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
             Text("واپس",color=Color.White,modifier=Modifier.clickable{onBack()}.padding(8.dp));Spacer(Modifier.weight(1f))
