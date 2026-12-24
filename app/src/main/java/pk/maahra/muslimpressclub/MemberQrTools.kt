@@ -27,7 +27,7 @@ private fun createMemberQrBitmap(payload:String, size:Int=720):Bitmap {
 
 @Composable
 fun MemberQrDialog(memberName:String, memberNumber:String, profileId:String, onDismiss:()->Unit) {
-    val bitmap=remember(profileId){createMemberQrBitmap("MPCMK:1:$profileId")}
+    val bitmap=remember(memberNumber){createMemberQrBitmap("MPCMK:1:$memberNumber")}
     AlertDialog(onDismissRequest=onDismiss,title={Text("ممبر کا ذاتی QR کوڈ")},
         text={Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.fillMaxWidth()){
             Text(memberName);Text("ممبرشپ نمبر: $memberNumber")
