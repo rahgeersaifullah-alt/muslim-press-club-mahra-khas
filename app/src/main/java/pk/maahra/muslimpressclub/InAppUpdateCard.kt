@@ -112,7 +112,7 @@ fun InAppUpdateCard() {
                     checksumConnection.connectTimeout = 10000
                     checksumConnection.readTimeout = 10000
                     val expected = checksumConnection.getInputStream().bufferedReader().use { it.readText() }
-                        .trim().substringBefore(Regex("\\s+")).lowercase()
+                        .trim().split(Regex("\\s+")).firstOrNull().orEmpty().lowercase()
                     if (!expected.matches(Regex("[a-f0-9]{64}"))) {
                         return@withContext Pair<Uri?, String?>(null, "سرور کا SHA-256 چیکسم درست نہیں؛ انسٹالیشن روک دی گئی۔")
                     }
