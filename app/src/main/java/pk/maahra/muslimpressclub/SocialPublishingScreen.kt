@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ private fun saveSocialDrafts(context: Context, values: List<MemberSocialDraft>) 
     context.getSharedPreferences("mpc_member_social_v1", Context.MODE_PRIVATE).edit().putString("drafts", array.toString()).apply()
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SocialPublishingScreen(context: Context, onBack: () -> Unit) {
     val lang = LocalAppLanguage.current
