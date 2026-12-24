@@ -51,6 +51,18 @@ private fun readBallots(context: Context): Set<String> {
     catch (_: Exception) { emptySet() }
 }
 
+private fun isRegisteredMember(context: Context, memberNo: String): Boolean {
+    val raw = context.getSharedPreferences("club_members_v2", Context.MODE_PRIVATE)
+        .getString("profiles", "[]") ?: "[]"
+    return try {
+        val a = JSONArray(raw)
+        (0 until a.length()).any { i ->
+            val fields = a.getJSONObject(i).optJSONArray("fields")
+            fields != null && fields.length() > 1 && fields.optString(1).trim().equals(memberNo.trim(), true)
+        }
+    } catch (_: Exception) { false }
+}
+
 private fun writeBallots(context: Context, ballots: Set<String>) {
     val a=JSONArray(); ballots.forEach { a.put(it) }
     context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).edit()
@@ -96,6 +108,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             Button(onClick={
                                 if(year.isBlank() || office.isBlank() || name.isBlank() || memberNo.isBlank() || symbol.isBlank())
                                     message="تمام امیدوارانہ تفصیلات درج کریں۔"
+                                else if(!isRegisteredMember(context, memberNo)) message="امیدوار کا ممبرشپ نمبر ممبران کے محفوظ ریکارڈ میں موجود نہیں۔ پہلے ممبر پروفائل درج کریں۔"
                                 else if(candidates.any { it.year==year.trim() && it.office.equals(office.trim(),true) && it.memberNo==memberNo.trim() })
                                     message="یہ امیدوار اسی سال اور عہدے کے لیے پہلے سے درج ہے۔"
                                 else {
@@ -132,6 +145,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                 val ballotKey="${filterYear.trim()}|${filterOffice.trim().lowercase()}|${voter.trim()}"
                                 when {
                                     voter.isBlank() -> message="ووٹر کا ممبرشپ نمبر درج کریں۔"
+                                    !isRegisteredMember(context, voter) -> message="یہ ممبرشپ نمبر ممبران کے ریکارڈ میں نہیں ملا؛ ووٹ محفوظ نہیں کیا گیا۔"
                                     options.isEmpty() -> message="اس سال اور عہدے کے امیدوار پہلے درج کریں۔"
                                     chosen==null -> message="براہِ کرم امیدوار منتخب کریں۔"
                                     ballots.contains(ballotKey) -> message="اس ووٹر کا اس عہدے کے لیے ووٹ پہلے درج ہو چکا ہے۔"
