@@ -4,6 +4,9 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -71,11 +74,21 @@ private object PublicOpinionStore {
         a.put(JSONObject().put("id", item.id).put("category", item.category).put("message", item.message).put("createdAt", item.createdAt))
         p.edit().putString("feedback", a.toString()).apply()
     }
+
+    fun loadFeedback(context: Context): List<PublicFeedback> = try {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("feedback", "[]") ?: "[]"
+        val a = JSONArray(raw)
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            PublicFeedback(o.optString("id"), o.optString("category"), o.optString("message"), o.optLong("createdAt"))
+        }.sortedByDescending { it.createdAt }
+    } catch (_: Exception) { emptyList() }
 }
 
 @Composable
 fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean = false) {
     var polls by remember { mutableStateOf(PublicOpinionStore.loadPolls(context)) }
+    val feedbackItems = remember(canManage) { if (canManage) PublicOpinionStore.loadFeedback(context) else emptyList() }
     var question by remember { mutableStateOf("") }
     var optionsText by remember { mutableStateOf("مکمل مطمئن ہوں\nکسی حد تک مطمئن ہوں\nغیر مطمئن ہوں\nمجھے تحفظات ہیں\nمیری رائے مختلف ہے") }
     var scope by remember { mutableStateOf("ماہڑہ خاص") }
@@ -149,6 +162,28 @@ fun PublicOpinionScreen(context: Context, onBack: () -> Unit, canManage: Boolean
                             }
                         }, Modifier.fillMaxWidth()) { Text("رائے محفوظ کریں") }
                         Text("یہ موجودہ نسخہ مقامی ریکارڈ رکھتا ہے؛ عوام تک آن لائن ترسیل کے لیے محفوظ سرور اور شناخت/رازداری کا نظام درکار ہوگا۔", color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.End)
+                    }
+                }
+            }
+            if (canManage) item {
+                Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
+                        Text("موصولہ عوامی تجاویز، تحفظات اور شکایات (\${feedbackItems.size})", color = green, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        if (feedbackItems.isEmpty()) {
+                            Text("ابھی کوئی رائے موصول نہیں ہوئی۔", color = Color.Gray, fontSize = 12.sp)
+                        } else {
+                            feedbackItems.forEach { item ->
+                                Divider(Modifier.padding(vertical = 6.dp))
+                                Text(item.category, color = gold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(item.message, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End, fontSize = 13.sp)
+                                Text(
+                                    SimpleDateFormat("dd MMM yyyy، hh:mm a", Locale("ur", "PK")).format(Date(item.createdAt)),
+                                    color = Color.Gray,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                        Text("یہ فہرست اسی موبائل پر محفوظ موصولہ پیغامات دکھاتی ہے؛ دوسرے موبائلوں کے پیغامات کے لیے مرکزی سرور درکار ہے۔", color = Color.Gray, fontSize = 10.sp, textAlign = TextAlign.End)
                     }
                 }
             }
