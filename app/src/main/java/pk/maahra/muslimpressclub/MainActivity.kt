@@ -62,7 +62,8 @@ private val sections = listOf(
     ClubSection("office","عہدیداران","انتظامی باڈی","🏛️", listOf("عہدیدار کا نام","عہدہ","مدت / رابطہ")),
     ClubSection("activities","سرگرمیاں","پروگرام اور ایونٹس","🎤", listOf("سرگرمی / پروگرام","تفصیل اور شرکاء","تاریخ")),
     ClubSection("reports","کارکردگی ریکارڈ","کارکردگی اور جائزے","📊", listOf("رپورٹ کا عنوان","کارکردگی / نتائج","مدت")),
-    ClubSection("settings","ترتیبات","ایپ اور انتظامی نوٹس","⚙️", listOf("عنوان","تفصیل","حوالہ"))
+    ClubSection("settings","ترتیبات","ایپ اور انتظامی نوٹس","⚙️", listOf("عنوان","تفصیل","حوالہ")),
+    ClubSection("admin_access","ایڈمن اجازت نامے","سپر ایڈمن کے جاری کردہ اختیارات","🔐", listOf("ایڈمن کا نام","ممبرشپ نمبر","اجازت اور مدت"))
 )
 
 
@@ -173,6 +174,7 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "performance") ClubPerformanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "attendance") ClubAttendanceScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
