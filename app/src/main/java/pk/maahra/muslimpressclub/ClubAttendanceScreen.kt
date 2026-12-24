@@ -43,18 +43,17 @@ private fun attendanceMemberName(context:Context,number:String):String? = try {
  }
 } catch(_:Exception){null}
 
-private fun attendanceMemberFromQr(context:Context,payload:String):Pair<String,String>? = try {
- val scannedNumber = memberNumberFromQrPayload(context, payload) ?: return null
- try {
-  val memberNumber=scannedNumber
+private fun attendanceMemberFromQr(context:Context,payload:String):Pair<String,String>? {
+ val memberNumber = memberNumberFromQrPayload(context, payload) ?: return null
+ return try {
   val a=JSONArray(context.getSharedPreferences("club_members_v2",Context.MODE_PRIVATE).getString("profiles","[]") ?: "[]")
   (a.length()-1 downTo 0).firstNotNullOfOrNull { i ->
    val o=a.getJSONObject(i)
    val fields=o.optJSONArray("fields")
    if(fields!=null && fields.length()>1 && fields.optString(1).trim().equals(memberNumber,true)) fields.optString(0).trim().takeIf{it.isNotEmpty()}?.let{itName->memberNumber to itName} else null
   }
- }
-} catch(_:Exception){null}
+ } catch(_:Exception){null}
+}
 
 private fun attendanceMinutes(value:String):Int? = try {
  val format=SimpleDateFormat("HH:mm",Locale.US).apply{isLenient=false}
