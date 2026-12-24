@@ -139,17 +139,22 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
             Button(onClick = {
                 if (name.isBlank() || memberNo.isBlank() || authorizationNo.isBlank() || issuedOn.isBlank() || validUntil.isBlank() || reason.isBlank() || selected.isEmpty()) {
                     message = "تمام بنیادی تفصیلات، اجازت نامہ نمبر، وجہ، مدت اور کم از کم ایک شعبہ درج کریں۔"
+                } else if (!isValidGrantPeriod(issuedOn.trim(), validUntil.trim())) {
+                    message = "اجراء اور اختتام کی تاریخ DD-MM-YYYY میں درست درج کریں؛ اختتام کی تاریخ اجراء سے پہلے نہیں ہوسکتی۔"
                 } else {
                     val grant = LocalAdminGrant(
                         id = System.currentTimeMillis().toString(), name = name.trim(), memberNo = memberNo.trim(),
                         permissions = selected.toSet(), validUntil = validUntil.trim(),
                         authorizationNo = authorizationNo.trim(), issuedOn = issuedOn.trim(), reason = reason.trim()
                     )
-                    grants.add(0, grant)
-                    if (saveGrantAndAudit(context, grants.toList(), "ISSUED", grant)) {
+                    val updated = listOf(grant) + grants.toList()
+                    if (saveGrantAndAudit(context, updated, "ISSUED", grant)) {
+                        grants.clear()
+                        grants.addAll(updated)
                         name = ""; memberNo = ""; authorizationNo = ""; validUntil = ""; reason = ""; selected.clear()
                         message = "اجازت نامہ محفوظ ہوگیا اور آڈٹ ریکارڈ درج ہوگیا۔"
-                    } else message = "اجازت نامہ محفوظ نہیں ہو سکا؛ دوبارہ کوشش کریں۔"
+                    } else message = "اجازت نامہ محفوظ نہیں ہو سکا؛ موجودہ فہرست تبدیل نہیں کی گئی۔"
+                }
                 }
             }, Modifier.fillMaxWidth()) { Text("تحریری اجازت نامہ جاری کریں") }
             if (message.isNotBlank()) Text(message, Modifier.fillMaxWidth().padding(6.dp), color = Color(0xFF123D2B), textAlign = TextAlign.End)
@@ -188,10 +193,12 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                             grant.permissions.forEach { Text("• $it", color = Color.DarkGray, fontSize = 12.sp) }
                             if (!grant.revoked) TextButton(onClick = {
                                 val revoked = grant.copy(revoked = true, revokedOn = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US).format(Date()))
-                                val index = grants.indexOfFirst { it.id == grant.id }
-                                if (index >= 0) grants[index] = revoked
-                                if (saveGrantAndAudit(context, grants.toList(), "REVOKED", revoked)) message = "اجازت نامہ منسوخ کر دیا گیا۔"
-                                else message = "منسوخی محفوظ نہیں ہو سکی۔"
+                                val updated = grants.map { if (it.id == grant.id) revoked else it }
+                                if (saveGrantAndAudit(context, updated, "REVOKED", revoked)) {
+                                    grants.clear()
+                                    grants.addAll(updated)
+                                    message = "اجازت نامہ منسوخ کر دیا گیا۔"
+                                } else message = "منسوخی محفوظ نہیں ہو سکی؛ اجازت نامہ فعال فہرست میں برقرار ہے."
                             }) { Text("اجازت نامہ منسوخ کریں", color = Color(0xFFB3261E)) }
                             else Text("منسوخی کی تاریخ: ${grant.revokedOn}", color = Color(0xFFB3261E), fontSize = 11.sp)
                         }
@@ -225,4 +232,15 @@ private fun isGrantExpired(date: String): Boolean {
         val end = java.util.Calendar.getInstance().apply { time = expiry; set(java.util.Calendar.HOUR_OF_DAY, 23); set(java.util.Calendar.MINUTE, 59); set(java.util.Calendar.SECOND, 59) }.time
         Date().after(end)
     } catch (_: Exception) { true }
+}
+
+private fun isValidGrantPeriod(issuedOn: String, validUntil: String): Boolean {
+    return try {
+        val format = SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { isLenient = false }
+        val issued = format.parse(issuedOn) ?: return false
+        val expiry = format.parse(validUntil) ?: return false
+        val start = java.util.Calendar.getInstance().apply { time = issued; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.time
+        val end = java.util.Calendar.getInstance().apply { time = expiry; set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.time
+        !end.before(start)
+    } catch (_: Exception) { false }
 }
