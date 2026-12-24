@@ -432,7 +432,8 @@ private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
                             if (saveMemberProfiles(context, updatedProfiles)) {
                                 profiles.add(0, newProfile)
                                 repeat(values.size) { values[it]="" }
-                                status="ممبر کی ماہانہ پروفائل کامیابی سے محفوظ ہوگئی۔"
+                                qrProfile = newProfile
+                                status="ممبر کی ماہانہ پروفائل محفوظ ہوگئی؛ ذاتی QR کوڈ تیار ہے۔"
                             } else {
                                 status="ریکارڈ فون میں محفوظ نہیں ہوسکا۔ جگہ خالی کرکے دوبارہ کوشش کریں؛ درج شدہ معلومات فارم میں برقرار ہیں۔"
                             }
