@@ -8,10 +8,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * Optional, local-only usage audit. No network upload, advertising ID,
- * precise location, contacts, messages or installed-app inventory.
- */
+/** Optional local-only usage audit; never uploads data or reads sensitive phone content. */
 object UsageAudit {
     private const val PREFS = "mpc_usage_audit_v1"
     private const val CONSENT = "analytics_consent"
@@ -22,13 +19,11 @@ object UsageAudit {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(CONSENT, false)
 
     fun setConsent(context: Context, enabled: Boolean) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(CONSENT, enabled).apply()
-        if (enabled) {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("first_consent_recorded", false)) {
-                append(context, "first_opt_in", "ایپ استعمال کے اعدادوشمار کی رضامندی")
-                prefs.edit().putBoolean("first_consent_recorded", true).apply()
-            }
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean(CONSENT, enabled).apply()
+        if (enabled && !prefs.getBoolean("first_consent_recorded", false)) {
+            append(context, "first_opt_in", "ایپ استعمال کے اعدادوشمار کی رضامندی")
+            prefs.edit().putBoolean("first_consent_recorded", true).apply()
         }
     }
 
@@ -42,7 +37,6 @@ object UsageAudit {
         log.put(JSONObject().put("event", event).put("detail", detail).put("timestamp", now)
             .put("dateTime", stamp).put("deviceModel", "${Build.MANUFACTURER} ${Build.MODEL}")
             .put("androidVersion", Build.VERSION.RELEASE ?: "unknown").put("appVersion", appVersion))
-        // Keep the local log bounded to protect storage.
         while (log.length() > 2000) log.remove(0)
         prefs.edit().putString(EVENTS, log.toString()).apply()
     }
@@ -51,11 +45,11 @@ object UsageAudit {
         if (!consentGiven(context)) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!prefs.getBoolean("first_launch_recorded", false)) {
-            append(context, "first_launch", "اس ڈیوائس پر پہلی رضامندی یافتہ ایپ اوپن؛ انسٹال وقت ${Date(context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime)}")
+            val installedAt = try { Date(context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime).toString() } catch (_: Exception) { "نامعلوم" }
+            append(context, "first_launch", "اس ڈیوائس پر پہلی رضامندی یافتہ اوپن؛ انسٹال وقت: $installedAt")
             prefs.edit().putBoolean("first_launch_recorded", true).apply()
         }
-        val now = System.currentTimeMillis()
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SESSION_START, now).apply()
+        prefs.edit().putLong(SESSION_START, System.currentTimeMillis()).apply()
         append(context, "app_foreground", "ایپ کھولی/سامنے لائی گئی")
     }
 
@@ -65,7 +59,7 @@ object UsageAudit {
         val start = prefs.getLong(SESSION_START, 0L)
         if (start > 0L) {
             val duration = ((System.currentTimeMillis() - start).coerceAtLeast(0L) / 1000L)
-            append(context, "app_background", "ایپ پس منظر میں گئی؛ دورانیہ ${duration} سیکنڈ")
+            append(context, "app_background", "ایپ پس منظر میں گئی؛ دورانیہ $duration سیکنڈ")
             prefs.edit().remove(SESSION_START).apply()
         }
     }
@@ -73,7 +67,8 @@ object UsageAudit {
     fun logSectionVisit(context: Context, sectionId: String, title: String) {
         append(context, "section_visit", "$title ($sectionId)")
     }
-\n    fun logSectionExit(context: Context, sectionId: String, title: String, durationSeconds: Long) {
+
+    fun logSectionExit(context: Context, sectionId: String, title: String, durationSeconds: Long) {
         append(context, "section_exit", "$title ($sectionId)؛ دورانیہ $durationSeconds سیکنڈ")
     }
 
