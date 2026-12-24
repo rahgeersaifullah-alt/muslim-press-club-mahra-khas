@@ -155,7 +155,6 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
                         message = "اجازت نامہ محفوظ ہوگیا اور آڈٹ ریکارڈ درج ہوگیا۔"
                     } else message = "اجازت نامہ محفوظ نہیں ہو سکا؛ موجودہ فہرست تبدیل نہیں کی گئی۔"
                 }
-                }
             }, Modifier.fillMaxWidth()) { Text("تحریری اجازت نامہ جاری کریں") }
             if (message.isNotBlank()) Text(message, Modifier.fillMaxWidth().padding(6.dp), color = Color(0xFF123D2B), textAlign = TextAlign.End)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
