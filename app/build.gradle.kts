@@ -63,3 +63,19 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
 }
+
+
+// Bundle Noto Nastaliq Urdu into the APK at build time so the app works offline.
+val nastaliqFont = file("src/main/res/font/noto_nastaliq_urdu.ttf")
+tasks.register("downloadNastaliqFont") {
+    outputs.file(nastaliqFont)
+    doLast {
+        if (!nastaliqFont.exists()) {
+            nastaliqFont.parentFile.mkdirs()
+            val fontUrl = java.net.URL("https://raw.githubusercontent.com/google/fonts/main/ofl/notonastaliqurdu/NotoNastaliqUrdu%5Bwght%5D.ttf")
+            fontUrl.openStream().use { input -> nastaliqFont.outputStream().use { output -> input.copyTo(output) } }
+            check(nastaliqFont.length() > 100_000L) { "Downloaded Urdu font file is incomplete." }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn("downloadNastaliqFont") }
