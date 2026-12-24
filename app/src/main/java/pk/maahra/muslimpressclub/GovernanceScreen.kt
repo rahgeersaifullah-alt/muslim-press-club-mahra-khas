@@ -1,0 +1,202 @@
+package pk.maahra.muslimpressclub
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private data class GovernanceTopic(val id: String, val title: String, val body: String, val updatedAt: String = "")
+
+private val governanceDefaults = listOf(
+    GovernanceTopic("constitution","1۔ بنیادی اصول و ضوابط","مسلم پریس کلب ماہڑہ خاص ایک صحافتی، فلاحی اور غیر سیاسی پیشہ ورانہ پلیٹ فارم ہوگا۔ تمام ارکان قانون، صحافتی اخلاقیات، سچائی، غیر جانب داری، باہمی احترام اور ادارے کے منظور شدہ فیصلوں کی پابندی کریں گے۔\n\n1) کلب کا نام، دائرۂ کار اور مرکزی دفتر جنرل باڈی کی منظوری سے طے ہوگا۔\n2) کسی رکن کو ذاتی مفاد کے لیے کلب کا نام، مہر، لوگو، فنڈ یا پلیٹ فارم استعمال کرنے کی اجازت نہیں ہوگی۔\n3) جھوٹی خبر، نفرت انگیز مواد، کردار کشی، غیر مصدقہ الزام، ذاتی معلومات کی غیر مجاز اشاعت اور مفادات کے ٹکراؤ سے اجتناب لازم ہوگا۔\n4) تمام مالی لین دین رسید، اندراج اور قابلِ جانچ ثبوت کے ساتھ ہوگا۔\n5) عہدے خدمت اور ذمہ داری ہیں، ذاتی ملکیت یا مستقل حق نہیں۔\n6) اختلافِ رائے مہذب انداز میں اور مقررہ فورم پر پیش کیا جائے گا۔\n7) آئین میں ترمیم صرف درج شدہ قرارداد، اجلاس کی کارروائی اور مطلوبہ اکثریت کے بعد نافذ ہوگی۔\n8) جہاں قانون یا سرکاری ضابطہ اس مسودے سے مختلف ہو وہاں نافذ قانون مقدم ہوگا۔"),
+    GovernanceTopic("oath","2۔ حلف نامہ","میں، __________________، مسلم پریس کلب ماہڑہ خاص کا رکن/عہدیدار مقرر ہونے پر اقرار کرتا/کرتی ہوں کہ:\n\n1) میں آئین، قواعد، منظور شدہ قراردادوں اور نافذ قانون کی پابندی کروں گا/گی۔\n2) صحافتی دیانت، درستگی، غیر جانب داری، ذرائع کے تحفظ اور تصحیح کے اصولوں کا خیال رکھوں گا/گی۔\n3) کلب کے فنڈ، ریکارڈ، لوگو، مہر، دستاویزات اور ڈیجیٹل رسائی کو امانت سمجھوں گا/گی۔\n4) ذاتی مفاد، رشوت، دباؤ، اقربا پروری یا اختیارات کے ناجائز استعمال سے اجتناب کروں گا/گی۔\n5) رازداری، ممبران کے ذاتی ڈیٹا اور شکایات کے ریکارڈ کی حفاظت کروں گا/گی۔\n6) ذمہ داری پوری دیانت سے ادا کروں گا/گی اور عہدہ چھوڑتے وقت ریکارڈ و اثاثے باقاعدہ حوالے کروں گا/گی۔\n\nنام: __________  ممبرشپ نمبر: __________  عہدہ: __________\nدستخط/انگوٹھا: __________  تاریخ: __________  گواہان: __________\n\nنوٹ: حلف نامہ دستخط اور مجاز اجلاس کی توثیق کے بعد ہی حتمی ریکارڈ تصور ہوگا۔"),
+    GovernanceTopic("election","3۔ الیکشن کا طریقۂ کار","1) انتخابی شیڈول، ووٹر فہرست، نشستیں، کاغذاتِ نامزدگی، جانچ پڑتال، دستبرداری اور پولنگ کی تاریخ تحریری نوٹس سے جاری ہوگی۔\n2) ووٹر بننے کی اہلیت، واجبات کی حیثیت اور کم از کم رکنیت مدت الیکشن سے پہلے منظور شدہ انتخابی ضابطے میں واضح ہوگی۔\n3) ہر امیدوار کے لیے عہدہ، نام، مختصر منشور اور منفرد انتخابی نشان درج ہوگا۔\n4) غیر جانب دار الیکشن کمیٹی بنائی جائے گی؛ اس کے ارکان امیدوار نہیں ہوں گے۔\n5) امیدواروں کو یکساں مہم، وقت اور معلومات فراہم ہوں گی۔ دباؤ، خرید و فروخت، دھمکی یا سرکاری/ادارتی وسائل کا ناجائز استعمال ممنوع ہوگا۔\n6) ووٹنگ خفیہ بیلٹ یا جنرل باڈی کے منظور شدہ قابلِ تصدیق طریقے سے ہوگی۔ ایک ووٹر ایک نشست پر ایک ووٹ دے گا۔\n7) گنتی امیدواروں/مجاز نمائندوں کی موجودگی میں ہوگی؛ مسترد ووٹ کی وجہ درج ہوگی۔\n8) نتیجہ تحریری فارم، دستخط، تاریخ اور اعتراضات کی مدت کے ساتھ جاری ہوگا۔\n9) ٹائی کی صورت میں پہلے سے اعلان کردہ ضابطہ لاگو ہوگا؛ ضابطہ خاموش ہو تو دوبارہ پولنگ ہوگی۔\n10) شکایت مقررہ مدت میں الیکشن کمیٹی کو دی جائے گی؛ اپیل کے لیے غیر جانب دار فورم مقرر ہوگا۔\n11) حتمی نتیجہ جنرل باڈی کے ریکارڈ میں محفوظ ہوگا۔"),
+    GovernanceTopic("offices","4۔ عہدوں کے اختیارات اور ذمہ داریاں","صدر: اجلاس کی صدارت، منظور شدہ فیصلوں پر عمل درآمد کی نگرانی، نمائندگی اور ہنگامی معاملہ اگلے مجاز اجلاس میں پیش کرنا۔ صدر تنہا آئین، بجٹ یا انتخابی نتیجہ تبدیل نہیں کرسکتا۔\n\nسینئر نائب صدر/نائب صدر: صدر کی معاونت اور تحریری تفویض یا عدم موجودگی میں محدود قائم مقام ذمہ داری۔\n\nجنرل سیکرٹری: نوٹس، ایجنڈا، منٹس، مراسلت، ممبر رجسٹر، قراردادوں اور دفتری ریکارڈ کی حفاظت؛ فیصلوں کی پیش رفت رپورٹ۔\n\nجوائنٹ سیکرٹری: جنرل سیکرٹری کی معاونت، تفویض کردہ کام اور ریکارڈ کی متبادل دیکھ بھال۔\n\nفنانس سیکرٹری/خزانچی: رسیدیں، کیش بک، بینک/فنڈ ریکارڈ، بجٹ، واجبات، ماہانہ رپورٹ اور آڈٹ کے لیے ثبوت۔ اکیلے غیر منظور شدہ ادائیگی نہیں کرسکتا۔\n\nانفارمیشن/پریس سیکرٹری: مجاز اعلامیے، پریس ریلیز، میڈیا رابطہ اور اشاعت کا ریکارڈ؛ غیر مصدقہ بیان کو کلب کا مؤقف ظاہر نہیں کرسکتا۔\n\nقانونی مشیر: قانونی رہنمائی اور دستاویزات کا جائزہ؛ انتظامی یا عدالتی اختیار صرف قانون کے مطابق۔\n\nسرپرست: مشاورتی و اخلاقی رہنمائی؛ روزمرہ انتظام میں مداخلت صرف آئین یا قرارداد کے مطابق۔\n\nتمام عہدیدار: اختیارات تحریری قرارداد/اجازت نامے کے تابع، مدت محدود، قابلِ احتساب اور واپس لیے جا سکتے ہیں۔"),
+    GovernanceTopic("membership","5۔ ممبرشپ، اہلیت اور رکن کے حقوق","ممبرشپ درخواست، شناخت/صحافتی وابستگی کی مناسب تصدیق، منظوری کی تاریخ، ممبرشپ نمبر اور رابطہ ریکارڈ کے ساتھ ہوگی۔\n\nحقوق: منظور شدہ اجلاس میں شرکت، قواعد کے مطابق ووٹ، تجاویز و شکایات، اپنے ریکارڈ کی درستگی کی درخواست، اور منظور شدہ معلومات تک رسائی۔\n\nذمہ داریاں: واجبات کی ادائیگی، ضابطۂ اخلاق، اجلاس کے نظم، ادارے کی ساکھ اور ڈیٹا رازداری کا تحفظ۔\n\nممبرشپ معطلی یا خاتمے سے پہلے تحریری وجہ، جواب کا مناسب موقع، غیر جانب دار سماعت اور اپیل کا حق دیا جائے گا۔ کسی رکن کا ذاتی ڈیٹا عوامی نہیں کیا جائے گا، سوائے قانونی ضرورت یا واضح رضامندی کے۔"),
+    GovernanceTopic("discipline","6۔ شکایات، نظم و ضبط اور اپیل","شکایت تحریری طور پر تاریخ، واقعہ، متعلقہ شواہد اور مطلوبہ ازالے کے ساتھ جمع ہوگی۔ شکایت وصولی نمبر دیا جائے گا۔\n\nمتعلقہ فریق کو الزام اور جواب کا مناسب موقع ملے گا۔ فیصلہ کرنے والا شخص ذاتی مفاد یا قریبی تعلق کی صورت میں کارروائی سے الگ ہوگا۔\n\nممکنہ اقدامات: تنبیہ، تربیت، عارضی اختیارات کی پابندی، معطلی یا رکنیت کے خاتمے کی سفارش؛ ہر اقدام متناسب اور تحریری ہوگا۔\n\nاپیل کا فورم اور مدت پہلے سے مقرر ہوگی۔ شکایت کنندہ یا گواہ کے خلاف انتقامی کارروائی ممنوع ہوگی۔ سنگین معاملہ قانون نافذ کرنے والے مجاز ادارے کو بھیجا جا سکتا ہے۔"),
+    GovernanceTopic("finance","7۔ مالیات، رسیدیں اور آڈٹ","تمام آمدن و اخراجات تاریخ، مد، رقم، ادائیگی کے طریقے، رسید/واؤچر اور منظوری کے ساتھ درج ہوں گے۔\n\nکلب فنڈ ذاتی اکاؤنٹ سے الگ رکھا جائے گا۔ بجٹ اور اخراجات کی حد جنرل باڈی/مجاز باڈی منظور کرے گی۔\n\nوصولی پر نمبر وار رسید، منسوخ رسید کا محفوظ ریکارڈ، بقایاجات کی فہرست اور ماہانہ مالی رپورٹ لازم ہوگی۔\n\nادائیگی کے لیے مجاز منظوری اور ثبوت ضروری ہوگا۔ مفادات کے ٹکراؤ کی صورت میں متعلقہ عہدیدار فیصلہ سازی سے الگ ہوگا۔\n\nسالانہ یا مقررہ وقفے پر آزاد/مجاز آڈٹ ہوگا؛ اعتراضات، جواب اور اصلاحی اقدامات محفوظ کیے جائیں گے۔"),
+    GovernanceTopic("meetings","8۔ اجلاس، کورم اور قراردادیں","اجلاس کا نوٹس، تاریخ، وقت، مقام، ایجنڈا اور مطلوبہ دستاویزات مناسب پیشگی مدت سے جاری ہوں گی۔\n\nحاضری، کورم، صدارت، زیرِ بحث نکات، قرارداد کا مکمل متن، ووٹ/اختلاف، ذمہ دار فرد اور تکمیل کی تاریخ منٹس میں درج ہوگی۔\n\nہنگامی اجلاس کی وجہ اور فیصلے کی توثیق اگلے باقاعدہ اجلاس میں ہوگی۔ قراردادیں صرف مجاز فورم اور منظور شدہ اکثریت سے نافذ ہوں گی۔\n\nمنٹس کی تصدیق صدر اور جنرل سیکرٹری/مجاز دستخط کنندگان کریں گے۔"),
+    GovernanceTopic("digital_privacy","9۔ ڈیجیٹل ریکارڈ، رازداری اور نگرانی","ایپ میں صرف ادارہ جاتی ضرورت کا کم سے کم ڈیٹا رکھا جائے گا۔ استعمال کے اعدادوشمار صرف واضح رضامندی، مقصد کی وضاحت اور محفوظ رسائی کے ساتھ جمع ہوں گے۔\n\nوزٹ لاگ میں رضامندی دینے والے صارف کے لیے صفحہ/ماڈیول، وقت، دورانیہ اور ایپ سیشن درج ہوسکتا ہے۔ پاس ورڈ، پیغامات، رابطہ فہرست، مقام یا ذاتی فائلیں جمع نہیں کی جائیں گی۔\n\nمقامی موبائل کا لاگ خودبخود دوسرے موبائلوں کے ساتھ مشترک نہیں ہوتا۔ مجموعی انسٹال/فعال ڈیوائسز کی گنتی کے لیے محفوظ سرور، واضح رجسٹریشن اور رازداری کی پالیسی درکار ہوگی۔ آف لائن موبائل کی ناکام رسائی کو درست طور پر معلوم نہیں کیا جا سکتا جب تک وہ بعد میں رضامندی کے ساتھ رپورٹ نہ کرے۔\n\nہر رکن کو معلوم ہوگا کہ کون سا ڈیٹا، کیوں، کتنی مدت کے لیے اور کس کے اختیار میں محفوظ ہے۔ ریکارڈ دیکھنے/برآمد کرنے کے اختیارات محدود ہوں گے۔")
+)
+
+private fun loadGovernance(context: Context): List<GovernanceTopic> {
+    val raw = context.getSharedPreferences("club_governance_v1", Context.MODE_PRIVATE).getString("topics", null) ?: return governanceDefaults
+    return try {
+        val array = JSONArray(raw)
+        val saved = (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            GovernanceTopic(o.optString("id"), o.optString("title"), o.optString("body"), o.optString("updatedAt"))
+        }.associateBy { it.id }
+        governanceDefaults.map { saved[it.id] ?: it }
+    } catch (_: Exception) { governanceDefaults }
+}
+
+private fun saveGovernance(context: Context, topics: List<GovernanceTopic>): Boolean {
+    val array = JSONArray()
+    topics.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("updatedAt", it.updatedAt)) }
+    return context.getSharedPreferences("club_governance_v1", Context.MODE_PRIVATE).edit().putString("topics", array.toString()).commit()
+}
+
+private fun wrapUrdu(text: String, paint: Paint, maxWidth: Float): List<String> {
+    val out = mutableListOf<String>()
+    text.split("\n").forEach { paragraph ->
+        if (paragraph.isBlank()) { out.add(""); return@forEach }
+        var line = ""
+        paragraph.split(Regex("\\s+")).forEach { word ->
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (paint.measureText(candidate) > maxWidth && line.isNotEmpty()) {
+                out.add(line); line = word
+            } else line = candidate
+        }
+        if (line.isNotEmpty()) out.add(line)
+    }
+    return out
+}
+
+private fun createTopicPdf(topic: GovernanceTopic): ByteArray {
+    val document = PdfDocument()
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(24, 61, 43); textSize = 18f; typeface = Typeface.create("sans-serif", Typeface.NORMAL); textAlign = Paint.Align.RIGHT; textDirection = Paint.DIRECTION_RTL }
+    val titlePaint = Paint(paint).apply { textSize = 26f; typeface = Typeface.create("sans-serif", Typeface.BOLD) }
+    val pageWidth = 595
+    val pageHeight = 842
+    val margin = 42f
+    val lines = wrapUrdu(topic.body, paint, pageWidth - margin * 2)
+    var lineIndex = 0
+    var pageNo = 1
+    while (lineIndex < lines.size || pageNo == 1) {
+        val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo).create())
+        val canvas = page.canvas
+        val right = pageWidth - margin
+        canvas.drawColor(android.graphics.Color.WHITE)
+        titlePaint.color = android.graphics.Color.rgb(18, 61, 43)
+        canvas.drawText("مسلم پریس کلب ماہڑہ خاص", right, 58f, titlePaint)
+        paint.textSize = 16f
+        canvas.drawText(topic.title, right, 94f, paint)
+        paint.textSize = 11f
+        canvas.drawText("دستاویز کی حیثیت: قابلِ ترمیم مسودہ — منظوری کے بعد نافذ ہوگا", right, 120f, paint)
+        paint.textSize = 14f
+        var y = 158f
+        while (lineIndex < lines.size && y < pageHeight - 55f) {
+            canvas.drawText(lines[lineIndex], right, y, paint)
+            y += 25f
+            lineIndex++
+        }
+        paint.textSize = 10f
+        canvas.drawText("تاریخِ اجرا/ترمیم: ${topic.updatedAt.ifBlank { "ابتدائی مسودہ" }}     صفحہ $pageNo", right, pageHeight - 25f, paint)
+        document.finishPage(page)
+        pageNo++
+        if (lineIndex >= lines.size) break
+    }
+    val output = ByteArrayOutputStream()
+    document.writeTo(output)
+    document.close()
+    return output.toByteArray()
+}
+
+private fun createTopicPoster(topic: GovernanceTopic): ByteArray {
+    val bitmap = Bitmap.createBitmap(1080, 1440, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    canvas.drawColor(android.graphics.Color.rgb(243, 245, 242))
+    val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = 46f; typeface = Typeface.create("sans-serif", Typeface.BOLD); textAlign = Paint.Align.RIGHT; textDirection = Paint.DIRECTION_RTL }
+    val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(27, 48, 39); textSize = 30f; typeface = Typeface.create("sans-serif", Typeface.NORMAL); textAlign = Paint.Align.RIGHT; textDirection = Paint.DIRECTION_RTL }
+    val goldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(216, 180, 90); textSize = 28f; typeface = Typeface.create("sans-serif", Typeface.BOLD); textAlign = Paint.Align.RIGHT }
+    val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(18, 61, 43) }
+    canvas.drawRoundRect(36f, 36f, 1044f, 250f, 32f, 32f, bg)
+    canvas.drawText("مسلم پریس کلب ماہڑہ خاص", 990f, 112f, titlePaint)
+    canvas.drawText(topic.title, 990f, 190f, goldPaint)
+    bodyPaint.textSize = 30f
+    val lines = wrapUrdu(topic.body, bodyPaint, 930f)
+    var y = 330f
+    lines.take(25).forEach { line ->
+        if (y < 1240f) { canvas.drawText(line, 990f, y, bodyPaint); y += 43f }
+    }
+    val footer = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(18, 61, 43); textSize = 24f; textAlign = Paint.Align.RIGHT }
+    canvas.drawText("سرکاری حیثیت: مجاز اجلاس کی منظوری کے بعد", 990f, 1360f, footer)
+    val out = ByteArrayOutputStream()
+    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+    bitmap.recycle()
+    return out.toByteArray()
+}
+
+@Composable
+fun GovernanceScreen(context: Context, onBack: () -> Unit) {
+    val topics = remember { mutableStateListOf<GovernanceTopic>().also { it.addAll(loadGovernance(context)) } }
+    var selectedId by remember { mutableStateOf(topics.firstOrNull()?.id.orEmpty()) }
+    val selected = topics.firstOrNull { it.id == selectedId } ?: topics.first()
+    var title by remember(selected.id) { mutableStateOf(selected.title) }
+    var body by remember(selected.id) { mutableStateOf(selected.body) }
+    var message by remember { mutableStateOf("") }
+    val pdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) try { context.contentResolver.openOutputStream(uri)?.use { it.write(createTopicPdf(selected)) } ?: error("فائل نہیں کھل سکی"); message = "PDF فائل محفوظ ہوگئی۔" } catch (e: Exception) { message = "PDF محفوظ نہیں ہوئی: ${e.message}" }
+    }
+    val imageLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
+        if (uri != null) try { context.contentResolver.openOutputStream(uri)?.use { it.write(createTopicPoster(selected)) } ?: error("فائل نہیں کھل سکی"); message = "پوسٹر PNG تصویر محفوظ ہوگئی۔" } catch (e: Exception) { message = "پوسٹر محفوظ نہیں ہوا: ${e.message}" }
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
+        Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text("دستور، حلف نامہ اور انتظامی رہنما", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("ہر موضوع الگ • سپر ایڈمن کے لیے ترمیم", color = Color(0xFFD8B45A), fontSize = 11.sp)
+            }
+        }
+        Text("اہم: یہ ابتدائی قابلِ ترمیم مسودے ہیں۔ حتمی نفاذ کے لیے جنرل باڈی/مجاز فورم کی قرارداد، تاریخ اور دستخط درج کریں۔", Modifier.fillMaxWidth().padding(12.dp), color = Color(0xFF76571B), fontSize = 12.sp, textAlign = TextAlign.End)
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            items(topics, key = { it.id }) { topic ->
+                Card(Modifier.fillMaxWidth().clickable { selectedId = topic.id }, shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = if (topic.id == selectedId) Color(0xFFE2EFE6) else Color.White)) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (topic.id == selectedId) "منتخب" else "کھولیں", color = Color(0xFF123D2B), fontSize = 11.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(topic.title, color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
+                        Text("منتخب موضوع میں ترمیم", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("موضوع کا عنوان") }, singleLine = true)
+                        OutlinedTextField(body, { body = it }, Modifier.fillMaxWidth().heightIn(min = 240.dp), label = { Text("مکمل تفصیل / شقیں") }, minLines = 10)
+                        Button(onClick = {
+                            val updated = selected.copy(title = title.trim(), body = body.trim(), updatedAt = SimpleDateFormat("dd-MM-yyyy HH:mm", Locale("ur","PK")).format(Date()))
+                            val all = topics.map { if (it.id == selected.id) updated else it }
+                            if (title.isNotBlank() && body.isNotBlank() && saveGovernance(context, all)) {
+                                topics.clear(); topics.addAll(all); message = "موضوع محفوظ ہوگیا۔ سابقہ موضوعات اور دوسرے شعبوں کا ڈیٹا برقرار ہے۔"
+                            } else message = "عنوان/تفصیل خالی نہ ہو؛ محفوظ کرنے میں مسئلہ ہوا۔"
+                        }, Modifier.fillMaxWidth()) { Text("تبدیلی محفوظ کریں") }
+                        OutlinedButton(onClick = { pdfLauncher.launch("MPC_${selected.id}.pdf") }, Modifier.fillMaxWidth()) { Text("اس موضوع کی PDF بنائیں") }
+                        OutlinedButton(onClick = { imageLauncher.launch("MPC_${selected.id}_poster.png") }, Modifier.fillMaxWidth()) { Text("اس موضوع کا پوسٹر / تصویر بنائیں") }
+                        if (message.isNotBlank()) Text(message, color = Color(0xFF123D2B), fontSize = 12.sp, textAlign = TextAlign.End)
+                    }
+                }
+            }
+        }
+    }
+}
