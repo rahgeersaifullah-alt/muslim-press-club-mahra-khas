@@ -148,36 +148,47 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppEntryGate(context: Context) {
     var mode by remember { mutableStateOf("entry") }
+    var language by remember { mutableStateOf(loadAppLanguage(context)) }
+    val setLanguage: (AppLanguage) -> Unit = { next ->
+        language = next
+        saveAppLanguage(context, next)
+    }
+    CompositionLocalProvider(
+        LocalAppLanguage provides language,
+        LocalSetAppLanguage provides setLanguage
+    ) {
     when (mode) {
         "public" -> PublicOpinionScreen(context, onBack = { mode = "entry" }, canManage = false)
         "admin" -> LocalAuthGate(context) { ClubApp(context) }
         else -> {
+            val lang = LocalAppLanguage.current
             Column(
                 Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7)))).padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب", modifier = Modifier.size(112.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AppLanguageSwitch() }
+                Image(painterResource(R.drawable.club_logo), contentDescription = "Muslim Press Club", modifier = Modifier.size(112.dp))
                 Spacer(Modifier.height(12.dp))
-                Text("مسلم پریس کلب", color = Navy, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                Text("ماہڑہ خاص", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(appText(lang, "مسلم پریس کلب", "Muslim Press Club"), color = Navy, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Text(appText(lang, "ماہڑہ خاص", "Maahra Khas"), color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(26.dp))
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.End) {
-                        Text("عوامی رسائی", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("ریفرنڈم، عوامی رائے، تجاویز اور تحفظات کے لیے", color = Color.Gray, fontSize = 12.sp)
+                        Text(appText(lang, "عوامی رسائی", "Public Access"), color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(appText(lang, "ریفرنڈم، عوامی رائے، تجاویز اور تحفظات کے لیے", "Referendum, public opinion, suggestions and concerns"), color = Color.Gray, fontSize = 12.sp)
                         Button(onClick = { mode = "public" }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                            Text("عوامی رائے اور ریفرنڈم کھولیں")
+                            Text(appText(lang, "عوامی رائے اور ریفرنڈم کھولیں", "Open Public Opinion & Referendum"))
                         }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                     Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.End) {
-                        Text("انتظامی رسائی", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("سپر ایڈمن PIN کے ذریعے انتظامی ڈیش بورڈ", color = Color.Gray, fontSize = 12.sp)
+                        Text(appText(lang, "انتظامی رسائی", "Administration"), color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(appText(lang, "سپر ایڈمن PIN کے ذریعے انتظامی ڈیش بورڈ", "Administration dashboard with Super Admin PIN"), color = Color.Gray, fontSize = 12.sp)
                         OutlinedButton(onClick = { mode = "admin" }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                            Text("انتظامی نظام میں لاگ اِن")
+                            Text(appText(lang, "انتظامی نظام میں لاگ اِن", "Enter Administration"))
                         }
                     }
                 }
@@ -188,6 +199,7 @@ private fun AppEntryGate(context: Context) {
                 )
             }
         }
+    }
     }
 }
 
@@ -242,26 +254,67 @@ fun ClubApp(context: Context) {
 
 @Composable
 fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
+    val lang = LocalAppLanguage.current
+    var query by remember { mutableStateOf("") }
     var showConsent by remember { mutableStateOf(!context.getSharedPreferences("mpc_usage_audit_v1", Context.MODE_PRIVATE).contains("analytics_consent")) }
+    val visibleSections = sections.filter { section ->
+        section.title.contains(query, true) || section.subtitle.contains(query, true) ||
+            localizedSectionTitle(AppLanguage.ENGLISH, section.id, section.title).contains(query, true)
+    }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7))))) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal=18.dp, vertical=18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب کا لوگو", modifier = Modifier.size(104.dp))
-            Spacer(Modifier.height(7.dp))
-            Text("مسلم پریس کلب", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-            Text("ماہڑہ خاص", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("الیکٹرانک و ڈیجیٹل میڈیا • انتظامی نظام", color = Color.White.copy(alpha=.9f), fontSize = 12.sp)
+        Row(
+            Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal=12.dp, vertical=9.dp),
+            verticalAlignment=Alignment.CenterVertically
+        ) {
+            AppLanguageSwitch()
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment=Alignment.End) {
+                Text(appText(lang, "مسلم پریس کلب", "Muslim Press Club"), color=Color.White, fontSize=20.sp, fontWeight=FontWeight.ExtraBold)
+                Text(appText(lang, "ماہڑہ خاص", "Maahra Khas"), color=Gold, fontSize=13.sp, fontWeight=FontWeight.Bold)
+            }
+            Spacer(Modifier.width(9.dp))
+            Image(painterResource(R.drawable.club_logo), contentDescription="Club logo", modifier=Modifier.size(42.dp))
         }
         DatePanel()
-        Text("مرکزی ڈیش بورڈ", modifier = Modifier.fillMaxWidth().padding(horizontal=18.dp), color=Ink, fontSize=22.sp, fontWeight=FontWeight.ExtraBold, textAlign=TextAlign.End)
-        Text("ادارے کے تمام شعبوں اور ریکارڈ تک رسائی", modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=3.dp), color=Color(0xFF65766B), textAlign=TextAlign.End, fontSize=12.sp)
-        LazyColumn(contentPadding=PaddingValues(14.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value=query,
+            onValueChange={ query=it },
+            modifier=Modifier.fillMaxWidth().padding(horizontal=12.dp, vertical=4.dp),
+            singleLine=true,
+            placeholder={ Text(appText(lang, "شعبہ، ریکارڈ یا سہولت تلاش کریں", "Search modules, records or tools")) },
+            leadingIcon={ Text("⌕", fontSize=22.sp) }
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp, vertical=3.dp), verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={query=""}, contentPadding=PaddingValues(horizontal=8.dp, vertical=2.dp)) {
+                Text(appText(lang, "سب دیکھیں", "All modules"), fontSize=12.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            Text(appText(lang, "مرکزی ڈیش بورڈ", "Home dashboard"), color=Ink, fontSize=18.sp, fontWeight=FontWeight.Bold)
+        }
+        LazyColumn(contentPadding=PaddingValues(horizontal=10.dp, vertical=6.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
             item { InAppUpdateCard() }
-            item { OutlinedButton(onClick = { UsageAudit.append(context, "share_started", "ایپ شیئر کرنے کی کوشش"); val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "مسلم پریس کلب ماہڑہ خاص ایپ"); context.startActivity(android.content.Intent.createChooser(intent, "ایپ شیئر کریں")) }, modifier = Modifier.fillMaxWidth()) { Text("ایپ شیئر کریں") } }
-            items(sections.chunked(2)) { pair ->
-                Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { UsageAudit.logSectionVisit(context, section.id, section.title); onOpen(section) } }
+            item {
+                OutlinedButton(
+                    onClick = { UsageAudit.append(context, "share_started", "ایپ شیئر کرنے کی کوشش"); val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, "مسلم پریس کلب ماہڑہ خاص ایپ"); context.startActivity(android.content.Intent.createChooser(intent, "ایپ شیئر کریں")) },
+                    modifier=Modifier.fillMaxWidth().height(38.dp),
+                    contentPadding=PaddingValues(horizontal=10.dp, vertical=2.dp)
+                ) { Text(appText(lang, "ایپ شیئر کریں", "Share app"), fontSize=12.sp) }
+            }
+            items(visibleSections.chunked(2)) { pair ->
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { section ->
+                        SectionCard(
+                            section,
+                            title=localizedSectionTitle(lang, section.id, section.title),
+                            subtitle=localizedSectionSubtitle(lang, section.id, section.subtitle),
+                            modifier=Modifier.weight(1f)
+                        ) { UsageAudit.logSectionVisit(context, section.id, section.title); onOpen(section) }
+                    }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
+            }
+            if (visibleSections.isEmpty()) item {
+                Text(appText(lang, "کوئی متعلقہ شعبہ نہیں ملا۔", "No matching module found."), modifier=Modifier.fillMaxWidth().padding(24.dp), textAlign=TextAlign.Center, color=Color.Gray)
             }
         }
     }
@@ -269,8 +322,8 @@ fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
 }
 
 @Composable
-fun SectionCard(section: ClubSection, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(modifier.fillMaxWidth().height(116.dp).clickable { onClick() }, shape=RoundedCornerShape(16.dp),
+fun SectionCard(section: ClubSection, title: String = section.title, subtitle: String = section.subtitle, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(modifier.fillMaxWidth().height(88.dp).clickable { onClick() }, shape=RoundedCornerShape(13.dp),
         colors=CardDefaults.cardColors(containerColor=Color.White), elevation=CardDefaults.cardElevation(defaultElevation=9.dp, pressedElevation=3.dp), border=androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE1E8E2))) {
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement=Arrangement.SpaceBetween, horizontalAlignment=Alignment.End) {
             Text(section.icon, fontSize=25.sp)
