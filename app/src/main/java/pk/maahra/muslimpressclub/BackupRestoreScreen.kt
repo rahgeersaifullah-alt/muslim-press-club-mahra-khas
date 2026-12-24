@@ -30,7 +30,8 @@ private object ClubBackupStore {
         "club_records", "club_admin_grants_v1", "mpc_module_finance_v1",
         "mpc_module_receipts_v1", "mpc_module_ads_v1", "club_attendance_v1",
         "club_members_v2", "club_history_v1", "club_fee_policy_v1",
-        "club_performance_v1", "club_elections_v1"
+        "club_performance_v1", "club_elections_v1",
+        "mpc_public_opinion_v1", "mpc_usage_audit_v1"
     )
 
     fun export(context: Context): String {
@@ -163,22 +164,22 @@ fun BackupRestoreScreen(context: Context, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
-            Text("بیک اَپ اور ڈیٹا بحالی", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(appText(LocalAppLanguage.current, "بیک اَپ اور ڈیٹا بحالی", "Backup & Data Restore"), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.End) {
-            Text("اپنے کلب کا ریکارڈ محفوظ رکھیں", color = Color(0xFF123D2B), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("یہ سہولت ممبران، مالیات، رسیدوں، اشتہارات، انتخابات، حاضری، اجلاس، کارکردگی اور انتظامی ریکارڈ کے دستیاب مقامی ڈیٹا کا JSON بیک اَپ بناتی ہے۔", modifier = Modifier.padding(top = 8.dp), textAlign = TextAlign.End, color = Color.DarkGray, fontSize = 13.sp)
+            Text(appText(LocalAppLanguage.current, "اپنے کلب کا ریکارڈ محفوظ رکھیں", "Keep your club records safe"), color = Color(0xFF123D2B), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(appText(LocalAppLanguage.current, "یہ سہولت ممبران، مالیات، رسیدوں، اشتہارات، انتخابات، حاضری، اجلاس، کارکردگی، عوامی رائے اور استعمال کے ریکارڈ کا مقامی JSON بیک اَپ بناتی ہے۔", "Create a local JSON backup of members, finance, receipts, ads, elections, attendance, meetings, performance, public opinion and usage records."), modifier = Modifier.padding(top = 8.dp), textAlign = TextAlign.End, color = Color.DarkGray, fontSize = 13.sp)
             Spacer(Modifier.height(18.dp))
             Button(onClick = { exportLauncher.launch("MuslimPressClub_Backup_${SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())}.json") }, modifier = Modifier.fillMaxWidth()) {
-                Text("مکمل بیک اَپ فائل بنائیں")
+                Text(appText(LocalAppLanguage.current, "مکمل بیک اَپ فائل بنائیں", "Create Full Backup"))
             }
             OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "application/octet-stream")) }, modifier = Modifier.fillMaxWidth()) {
-                Text("بیک اَپ سے ڈیٹا بحال کریں")
+                Text(appText(LocalAppLanguage.current, "بیک اَپ سے ڈیٹا بحال کریں", "Restore from Backup"))
             }
             Card(Modifier.fillMaxWidth().padding(top = 12.dp), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF4D8))) {
-                Text("حفاظتی اصول: بحالی کے دوران موجودہ ریکارڈ حذف یا تبدیل نہیں ہوگا۔ صرف وہ اندراجات شامل ہوں گے جو اس موبائل میں پہلے موجود نہیں۔ ایک ہی کلید کا موجودہ ڈیٹا محفوظ رہے گا۔", Modifier.padding(12.dp), color = Color(0xFF654B16), textAlign = TextAlign.End, fontSize = 12.sp)
+                Text(appText(LocalAppLanguage.current, "حفاظتی اصول: بحالی کے دوران موجودہ ریکارڈ حذف یا تبدیل نہیں ہوگا۔ صرف وہ اندراجات شامل ہوں گے جو اس موبائل میں پہلے موجود نہیں۔ ایک ہی کلید کا موجودہ ڈیٹا محفوظ رہے گا۔", "Safety: Restore does not delete existing records. Only missing entries are added; existing values for the same key are preserved."), Modifier.padding(12.dp), color = Color(0xFF654B16), textAlign = TextAlign.End, fontSize = 12.sp)
             }
             if (message.isNotBlank()) Text(message, Modifier.fillMaxWidth().padding(top = 16.dp), color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
         }
