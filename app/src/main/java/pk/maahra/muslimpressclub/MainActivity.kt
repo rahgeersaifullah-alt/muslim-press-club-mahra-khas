@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +44,7 @@ private val Ink = Color(0xFF1B3027)
 
 data class ClubSection(val id: String, val title: String, val subtitle: String, val icon: String, val fields: List<String>)
 data class ClubRecord(val id: String, val title: String, val detail: String, val amount: String)
+data class MemberProfile(val id: String, val fields: List<String>)
 
 private val sections = listOf(
     ClubSection("members","ممبران","ارکان اور ممبرشپ","👥", listOf("ممبر کا نام","ممبرشپ نمبر / رابطہ","عہدہ، حیثیت یا نوٹ")),
@@ -161,6 +164,7 @@ fun ClubApp(context: Context) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas)) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
             if (selected == null) Dashboard(onOpen = { selected = it })
+            else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
     }
@@ -199,6 +203,107 @@ fun SectionCard(section: ClubSection, modifier: Modifier = Modifier, onClick: ()
             Column(horizontalAlignment=Alignment.End) {
                 Text(section.title, color=Ink, fontWeight=FontWeight.Bold, fontSize=15.sp)
                 Text(section.subtitle, color=Color.Gray, fontSize=10.sp)
+            }
+        }
+    }
+}
+
+
+private val memberFieldLabels = listOf(
+    "پورا نام", "ممبرشپ نمبر", "عہدہ / شعبہ", "رابطہ نمبر",
+    "رپورٹ کا مہینہ اور سال", "اس ماہ واجب الادا چندہ / فیس (روپے)", "اس ماہ جمع شدہ چندہ / فیس (روپے)", "فیس کی رسید نمبر / تاریخ",
+    "اجلاسوں کی تعداد، حاضری اور غیر حاضری", "ہر اجلاس کا مقررہ وقت، آمد کا وقت اور تاخیر کے منٹ",
+    "دی گئی ذمہ داریاں، مکمل اور زیرِ التوا کام",
+    "اس ماہ لکھی گئی خبروں کے عنوانات، تاریخ اور لنکس",
+    "خبر کا ذریعہ، تصدیق (مستند / غیر مستند / زیرِ تصدیق)، اپنی یا نقل شدہ",
+    "خبر کی اشاعت، حذف ہونے یا پیج پر موجود رہنے کی کیفیت",
+    "خبر کی فالو اَپ: ابتدائی واقعہ، بعد کی پیش رفت، کارروائی / مقدمہ اور آخری نتیجہ",
+    "کارکردگی نوٹس، شکایات، وضاحت اور انتظامی فیصلہ"
+)
+
+private fun loadMemberProfiles(context: Context): List<MemberProfile> {
+    val raw = context.getSharedPreferences("club_members_v2", Context.MODE_PRIVATE).getString("profiles", "[]") ?: "[]"
+    return try {
+        val array = JSONArray(raw)
+        (0 until array.length()).map { i ->
+            val item = array.getJSONObject(i)
+            val fields = item.getJSONArray("fields")
+            MemberProfile(item.optString("id"), (0 until fields.length()).map { fields.optString(it) })
+        }
+    } catch (_: Exception) { emptyList() }
+}
+
+private fun saveMemberProfiles(context: Context, profiles: List<MemberProfile>) {
+    val array = JSONArray()
+    profiles.forEach { profile ->
+        val fields = JSONArray()
+        profile.fields.forEach { fields.put(it) }
+        array.put(JSONObject().put("id", profile.id).put("fields", fields))
+    }
+    context.getSharedPreferences("club_members_v2", Context.MODE_PRIVATE).edit().putString("profiles", array.toString()).apply()
+}
+
+@Composable
+private fun MemberDirectoryScreen(context: Context, onBack: () -> Unit) {
+    val profiles = remember { mutableStateListOf<MemberProfile>().also { it.addAll(loadMemberProfiles(context)) } }
+    val values = remember { mutableStateListOf<String>().also { list -> repeat(memberFieldLabels.size) { list.add("") } } }
+    var search by remember { mutableStateOf("") }
+    var expandedId by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Canvas)) {
+        Row(Modifier.fillMaxWidth().background(Navy).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("واپس", color=Color.White, modifier=Modifier.clickable { onBack() }.padding(8.dp))
+            Spacer(Modifier.weight(1f))
+            Column(horizontalAlignment=Alignment.End) {
+                Text("ممبران اور صحافی پروفائل", color=Color.White, fontSize=19.sp, fontWeight=FontWeight.Bold)
+                Text("مکمل ماہانہ کارکردگی ریکارڈ", color=Gold, fontSize=11.sp)
+            }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp), horizontalAlignment=Alignment.End) {
+            Card(Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp), elevation=CardDefaults.cardElevation(6.dp), colors=CardDefaults.cardColors(containerColor=Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment=Alignment.End) {
+                    Text("نیا / ماہانہ ممبر پروفائل", color=Ink, fontSize=18.sp, fontWeight=FontWeight.ExtraBold)
+                    Text("ہر ماہ کی رپورٹ الگ محفوظ کریں؛ سابقہ مہینوں کا ریکارڈ برقرار رہے گا۔", color=Color.Gray, fontSize=11.sp, textAlign=TextAlign.End)
+                    Spacer(Modifier.height(8.dp))
+                    memberFieldLabels.forEachIndexed { index, label ->
+                        OutlinedTextField(value=values[index], onValueChange={ values[index]=it }, label={Text(label)}, modifier=Modifier.fillMaxWidth().padding(vertical=3.dp), minLines=if(index in 8..15) 2 else 1, singleLine=index !in 8..15)
+                    }
+                    Button(onClick={
+                        if(values[0].isBlank() || values[1].isBlank() || values[4].isBlank()) status="نام، ممبرشپ نمبر اور رپورٹ کا مہینہ درج کریں۔"
+                        else {
+                            profiles.add(0, MemberProfile(System.currentTimeMillis().toString(), values.toList()))
+                            saveMemberProfiles(context, profiles.toList())
+                            repeat(values.size) { values[it]="" }
+                            status="ممبر کی ماہانہ پروفائل محفوظ ہوگئی۔"
+                        }
+                    }, modifier=Modifier.fillMaxWidth()) { Text("ممبر کی ماہانہ رپورٹ محفوظ کریں") }
+                    if(status.isNotBlank()) Text(status, color=Navy, fontSize=12.sp)
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("محفوظ ممبران کی رپورٹس: " + profiles.size, color=Ink, fontWeight=FontWeight.Bold, fontSize=17.sp)
+            OutlinedTextField(search, {search=it}, modifier=Modifier.fillMaxWidth(), label={Text("نام، نمبر یا مہینہ تلاش کریں")}, singleLine=true)
+            profiles.filter { p -> p.fields.take(5).any { it.contains(search, true) } }.forEach { profile ->
+                val name=profile.fields.getOrNull(0).orEmpty()
+                val number=profile.fields.getOrNull(1).orEmpty()
+                val month=profile.fields.getOrNull(4).orEmpty()
+                Card(Modifier.fillMaxWidth().padding(top=8.dp).clickable { expandedId=if(expandedId==profile.id) "" else profile.id }, shape=RoundedCornerShape(14.dp), colors=CardDefaults.cardColors(containerColor=Color.White), elevation=CardDefaults.cardElevation(3.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment=Alignment.End) {
+                        Text(name, color=Ink, fontWeight=FontWeight.Bold, fontSize=16.sp)
+                        Text("ممبرشپ: " + number + " • رپورٹ: " + month, color=Color.Gray, fontSize=11.sp)
+                        Text(if(expandedId==profile.id) "تفصیلات بند کریں" else "مکمل پروفائل دیکھیں", color=Navy, fontSize=12.sp, fontWeight=FontWeight.Bold)
+                        if(expandedId==profile.id) {
+                            Divider()
+                            profile.fields.forEachIndexed { i, value ->
+                                if(value.isNotBlank()) {
+                                    Text(memberFieldLabels[i], color=Color(0xFF8A6A22), fontWeight=FontWeight.Bold, fontSize=11.sp, modifier=Modifier.fillMaxWidth().padding(top=7.dp), textAlign=TextAlign.End)
+                                    Text(value, color=Ink, fontSize=13.sp, modifier=Modifier.fillMaxWidth(), textAlign=TextAlign.End)
+                                }
+                            }
+                            TextButton(onClick={profiles.remove(profile); saveMemberProfiles(context, profiles.toList()); expandedId=""; status="پروفائل حذف ہوگئی۔"}) { Text("یہ ماہانہ رپورٹ حذف کریں", color=Color(0xFFB3261E)) }
+                        }
+                    }
+                }
             }
         }
     }
