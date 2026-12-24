@@ -177,6 +177,7 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "finance") FinanceLedgerScreen(context, onBack = { selected = null })
             else if (selected!!.id == "receipts") ReceiptBookScreen(context, onBack = { selected = null })
             else if (selected!!.id == "ads") AdvertisingScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "reports") ClubReportsScreen(context, onBack = { selected = null })
             else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
         }
