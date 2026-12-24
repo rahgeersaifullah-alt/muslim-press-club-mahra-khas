@@ -44,14 +44,12 @@ private fun attendanceMemberName(context:Context,number:String):String? = try {
 
 private fun attendanceMemberFromQr(context:Context,payload:String):Pair<String,String>? = try {
  if(!payload.startsWith("MPCMK:1:")) null else {
-  val profileId=payload.removePrefix("MPCMK:1:")
+  val memberNumber=payload.removePrefix("MPCMK:1:").trim()
   val a=JSONArray(context.getSharedPreferences("club_members_v2",Context.MODE_PRIVATE).getString("profiles","[]") ?: "[]")
-  (0 until a.length()).firstNotNullOfOrNull { i ->
+  (a.length()-1 downTo 0).firstNotNullOfOrNull { i ->
    val o=a.getJSONObject(i)
-   if(o.optString("id")==profileId) {
-    val fields=o.optJSONArray("fields")
-    if(fields!=null && fields.length()>1) fields.optString(1).trim().takeIf{it.isNotEmpty()}?.let{number->number to fields.optString(0).trim()} else null
-   } else null
+   val fields=o.optJSONArray("fields")
+   if(fields!=null && fields.length()>1 && fields.optString(1).trim().equals(memberNumber,true)) fields.optString(0).trim().takeIf{it.isNotEmpty()}?.let{itName->memberNumber to itName} else null
   }
  }
 } catch(_:Exception){null}
