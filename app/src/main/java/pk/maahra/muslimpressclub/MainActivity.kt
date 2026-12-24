@@ -64,8 +64,7 @@ private val sections = listOf(
     ClubSection("reports","کارکردگی ریکارڈ","کارکردگی اور جائزے","📊", listOf("رپورٹ کا عنوان","کارکردگی / نتائج","مدت")),
     ClubSection("settings","ترتیبات","ایپ اور انتظامی نوٹس","⚙️", listOf("عنوان","تفصیل","حوالہ")),
     ClubSection("admin_access","ایڈمن اجازت نامے","سپر ایڈمن کے جاری کردہ اختیارات","🔐", listOf("ایڈمن کا نام","ممبرشپ نمبر","اجازت اور مدت")),
-    ClubSection("backup_restore","بیک اَپ اور بحالی","ریکارڈ محفوظ کریں یا واپس لائیں","💾", listOf("مکمل بیک اَپ","محفوظ بحالی","ڈیٹا تحفظ"))
-)
+    ClubSection("backup_restore","بیک اَپ اور بحالی","ریکارڈ محفوظ کریں یا واپس لائیں","💾", listOf("مکمل بیک اَپ","محفوظ بحالی","ڈیٹا تحفظ")),\n    ClubSection("governance","دستور، حلف نامہ اور انتظامی رہنما","قواعد، الیکشن، عہدوں کے اختیارات اور حلف","📜", listOf("موضوع","تفصیل","منظوری / ترمیم")),\n    ClubSection("usage_audit","ایپ وزٹ اور استعمال کا ریکارڈ","رضامندی کے ساتھ مقامی وزٹ اور سیشن لاگ","📈", listOf("وزٹ","وقت اور دورانیہ","ڈیوائس اور ایپ ورژن"))\n)
 
 
 private data class BikramiDate(val day: Int, val month: String, val year: Int, val estimated: Boolean)
@@ -169,7 +168,7 @@ fun ClubApp(context: Context) {
     var selected by remember { mutableStateOf<ClubSection?>(null) }
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas)) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
-            if (selected == null) Dashboard(onOpen = { selected = it })
+            if (selected == null) Dashboard(context, onOpen = { selected = it })
             else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
             else if (selected!!.id == "elections") ElectionScreen(context, onBack = { selected = null })
             else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
@@ -187,7 +186,7 @@ fun ClubApp(context: Context) {
 }
 
 @Composable
-fun Dashboard(onOpen: (ClubSection) -> Unit) {
+fun Dashboard(context: Context, onOpen: (ClubSection) -> Unit) {
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7))))) {
         Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal=18.dp, vertical=18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب کا لوگو", modifier = Modifier.size(104.dp))
@@ -203,7 +202,7 @@ fun Dashboard(onOpen: (ClubSection) -> Unit) {
             item { InAppUpdateCard() }
             items(sections.chunked(2)) { pair ->
                 Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { onOpen(section) } }
+                    pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { UsageAudit.logSectionVisit(context, section.id, section.title); onOpen(section) } }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
