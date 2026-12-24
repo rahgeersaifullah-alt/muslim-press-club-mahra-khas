@@ -139,10 +139,56 @@ private fun DatePanel() {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { LocalAuthGate(this@MainActivity) { ClubApp(this@MainActivity) } }
+        setContent { AppEntryGate(this@MainActivity) }
     }
     override fun onResume() { super.onResume(); UsageAudit.startSession(this) }
     override fun onPause() { UsageAudit.endSession(this); super.onPause() }
+}
+
+@Composable
+private fun AppEntryGate(context: Context) {
+    var mode by remember { mutableStateOf("entry") }
+    when (mode) {
+        "public" -> PublicOpinionScreen(context, onBack = { mode = "entry" }, canManage = false)
+        "admin" -> LocalAuthGate(context) { ClubApp(context) }
+        else -> {
+            Column(
+                Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7)))).padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب", modifier = Modifier.size(112.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("مسلم پریس کلب", color = Navy, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Text("ماہڑہ خاص", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(26.dp))
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.End) {
+                        Text("عوامی رسائی", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("ریفرنڈم، عوامی رائے، تجاویز اور تحفظات کے لیے", color = Color.Gray, fontSize = 12.sp)
+                        Button(onClick = { mode = "public" }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text("عوامی رائے اور ریفرنڈم کھولیں")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.End) {
+                        Text("انتظامی رسائی", color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("سپر ایڈمن PIN کے ذریعے انتظامی ڈیش بورڈ", color = Color.Gray, fontSize = 12.sp)
+                        OutlinedButton(onClick = { mode = "admin" }, Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                            Text("انتظامی نظام میں لاگ اِن")
+                        }
+                    }
+                }
+                Text(
+                    "عوامی ریفرنڈم کے ووٹ اس وقت صرف اسی موبائل میں محفوظ ہوتے ہیں؛ مختلف موبائلوں کے مشترکہ نتائج کے لیے مرکزی آن لائن سرور ابھی درکار ہے۔",
+                    Modifier.fillMaxWidth().padding(top = 18.dp),
+                    color = Color(0xFF76571B), fontSize = 11.sp, textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
 }
 
 private fun loadRecords(context: Context, key: String): List<ClubRecord> {
@@ -186,7 +232,7 @@ fun ClubApp(context: Context) {
             else if (selected!!.id == "reports") ClubReportsScreen(context, onBack = { selected = null })
             else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
             else if (selected!!.id == "backup_restore") BackupRestoreScreen(context, onBack = { selected = null })
-            else if (selected!!.id == "public_opinion") PublicOpinionScreen(context, onBack = { selected = null })
+            else if (selected!!.id == "public_opinion") PublicOpinionScreen(context, onBack = { selected = null }, canManage = true)
             else if (selected!!.id == "governance") GovernanceScreen(context, onBack = { selected = null })
             else if (selected!!.id == "usage_audit") UsageAuditScreen(context, onBack = { selected = null })
             else RecordScreen(context, selected!!, onBack = { selected = null })
