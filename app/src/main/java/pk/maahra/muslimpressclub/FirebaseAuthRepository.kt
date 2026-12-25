@@ -53,11 +53,7 @@ class FirebaseAuthRepository(
                     createOrLoadMemberProfile(user, onComplete)
                 }
             }
-            .addOnFailureListener { error ->
-                // Firebase Authentication has already verified the Google account.
-                // Firestore profile setup can be completed by the club owner later.
-                onComplete(Result.success(user.toDefaultMemberAccount()))
-            }
+            .addOnFailureListener { error -> onComplete(Result.failure(error)) }
     }
 
     private fun createOrLoadMemberProfile(
