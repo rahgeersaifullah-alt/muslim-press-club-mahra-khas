@@ -86,57 +86,127 @@ private object ClubBackupStore {
         }
     }
 
+    private fun validateIncoming(data: JSONObject) {
+        stores.forEach { storeName ->
+            val incoming = data.optJSONObject(storeName) ?: return@forEach
+            val keys = incoming.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val item = incoming.optJSONObject(key)
+                    ?: error("بیک اَپ میں ایک ریکارڈ کی ساخت درست نہیں: $storeName/$key")
+                val type = item.optString("type")
+                require(item.has("value")) { "بیک اَپ میں ریکارڈ کی قدر موجود نہیں: $storeName/$key" }
+                val value = item.get("value")
+                when (type) {
+                    "String" -> require(value is String) { "متنی ریکارڈ کی قسم درست نہیں: $storeName/$key" }
+                    "Boolean" -> require(value is Boolean) { "ہاں/نہیں ریکارڈ کی قسم درست نہیں: $storeName/$key" }
+                    "Int", "Long", "Float" -> require(value is Number) { "عددی ریکارڈ کی قسم درست نہیں: $storeName/$key" }
+                    "StringSet" -> {
+                        require(value is JSONArray) { "فہرست کی ساخت درست نہیں: $storeName/$key" }
+                        for (i in 0 until value.length()) {
+                            require(value.get(i) is String) { "فہرست میں غیر متنی قدر موجود ہے: $storeName/$key" }
+                        }
+                    }
+                    else -> error("بیک اَپ میں نامعلوم ڈیٹا قسم موجود ہے: $storeName/$key")
+                }
+            }
+        }
+    }
+
+    private fun restoreSnapshot(context: Context, snapshots: Map<String, Map<String, Any?>>): Boolean {
+        var restored = true
+        snapshots.forEach { (storeName, values) ->
+            val editor = context.getSharedPreferences(storeName, Context.MODE_PRIVATE).edit().clear()
+            values.forEach { (key, value) ->
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                    is Float -> editor.putFloat(key, value)
+                    is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                    null -> Unit
+                    else -> restored = false
+                }
+            }
+            if (!editor.commit()) restored = false
+        }
+        return restored
+    }
+
     fun restoreMerge(context: Context, json: String): String {
         val root = JSONObject(json)
         require(root.optString("format") == FORMAT) { "یہ مسلم پریس کلب کی درست بیک اَپ فائل نہیں ہے۔" }
         require(root.optInt("version") in 1..VERSION) { "بیک اَپ ورژن اس ایپ کے ساتھ مطابقت نہیں رکھتا۔" }
         val data = root.optJSONObject("data") ?: error("بیک اَپ میں ڈیٹا موجود نہیں۔")
+
+        // Validate every incoming value before touching any live preference file.
+        validateIncoming(data)
+
+        // Keep a complete in-memory snapshot of each participating store. If any
+        // commit fails, restore every store to its pre-restore state.
+        val snapshots = stores.associateWith { storeName ->
+            context.getSharedPreferences(storeName, Context.MODE_PRIVATE).all.mapValues { (_, value) ->
+                if (value is Set<*>) value.filterIsInstance<String>().toSet() else value
+            }
+        }
+
         var added = 0
         var kept = 0
         var ignored = 0
-        stores.forEach { storeName ->
-            val incoming = data.optJSONObject(storeName) ?: return@forEach
-            val prefs = context.getSharedPreferences(storeName, Context.MODE_PRIVATE)
-            val current = prefs.all
-            val editor = prefs.edit()
-            val keys = incoming.keys()
-            while (keys.hasNext()) {
-                val key = keys.next()
-                val item = incoming.optJSONObject(key)
-                if (item == null) { ignored++; continue }
-                val type = item.optString("type")
-                val existing = current[key]
-                if (existing != null) {
-                    if (type == "String" && existing is String) {
-                        val merged = mergeJsonValue(existing, item.optString("value"))
-                        if (merged != null && merged != existing) {
-                            editor.putString(key, merged)
-                            added++
+        try {
+            stores.forEach { storeName ->
+                val incoming = data.optJSONObject(storeName) ?: return@forEach
+                val prefs = context.getSharedPreferences(storeName, Context.MODE_PRIVATE)
+                val current = prefs.all
+                val editor = prefs.edit()
+                val keys = incoming.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val item = incoming.getJSONObject(key)
+                    val type = item.getString("type")
+                    val existing = current[key]
+                    if (existing != null) {
+                        if (type == "String" && existing is String) {
+                            val merged = mergeJsonValue(existing, item.getString("value"))
+                            if (merged != null && merged != existing) {
+                                editor.putString(key, merged)
+                                added++
+                            } else kept++
+                        } else if (type == "StringSet" && existing is Set<*>) {
+                            val incomingSet = item.getJSONArray("value")
+                            val combined = existing.filterIsInstance<String>().toMutableSet()
+                            val before = combined.size
+                            for (i in 0 until incomingSet.length()) combined.add(incomingSet.getString(i))
+                            if (combined.size > before) { editor.putStringSet(key, combined); added++ } else kept++
                         } else kept++
-                    } else if (type == "StringSet" && existing is Set<*>) {
-                        val a = item.optJSONArray("value") ?: JSONArray()
-                        val combined = existing.filterIsInstance<String>().toMutableSet()
-                        val before = combined.size
-                        for (i in 0 until a.length()) combined.add(a.optString(i))
-                        if (combined.size > before) { editor.putStringSet(key, combined); added++ } else kept++
-                    } else kept++
-                    continue
-                }
-                when (type) {
-                    "String" -> editor.putString(key, item.optString("value"))
-                    "Boolean" -> editor.putBoolean(key, item.optBoolean("value"))
-                    "Int" -> editor.putInt(key, item.optInt("value"))
-                    "Long" -> editor.putLong(key, item.optLong("value"))
-                    "Float" -> editor.putFloat(key, item.optDouble("value").toFloat())
-                    "StringSet" -> {
-                        val a = item.optJSONArray("value") ?: JSONArray()
-                        editor.putStringSet(key, (0 until a.length()).map { a.optString(it) }.toSet())
+                        continue
                     }
-                    else -> { ignored++; continue }
+                    when (type) {
+                        "String" -> editor.putString(key, item.getString("value"))
+                        "Boolean" -> editor.putBoolean(key, item.getBoolean("value"))
+                        "Int" -> editor.putInt(key, item.getInt("value"))
+                        "Long" -> editor.putLong(key, item.getLong("value"))
+                        "Float" -> editor.putFloat(key, item.getDouble("value").toFloat())
+                        "StringSet" -> {
+                            val incomingSet = item.getJSONArray("value")
+                            editor.putStringSet(key, (0 until incomingSet.length()).map { incomingSet.getString(it) }.toSet())
+                        }
+                        else -> { ignored++; continue }
+                    }
+                    added++
                 }
-                added++
+                check(editor.commit()) { "ڈیٹا محفوظ کرنے میں مسئلہ پیش آیا: $storeName" }
             }
-            check(editor.commit()) { "ڈیٹا محفوظ کرنے میں مسئلہ پیش آیا: $storeName" }
+        } catch (failure: Exception) {
+            val rolledBack = restoreSnapshot(context, snapshots)
+            if (!rolledBack) {
+                throw IllegalStateException(
+                    "بحالی ناکام ہوئی اور خودکار واپسی بھی مکمل نہ ہوسکی؛ فوراً موجودہ ڈیٹا کا الگ بیک اَپ بنائیں۔",
+                    failure
+                )
+            }
+            throw IllegalStateException("بحالی ناکام ہوئی؛ تمام متعلقہ ریکارڈ پہلے والی حالت میں واپس کر دیے گئے۔", failure)
         }
         return "بحالی مکمل۔ نئے محفوظ شدہ اندراجات: $added، پہلے سے موجود اور محفوظ رکھے گئے: $kept، نظرانداز: $ignored۔"
     }
