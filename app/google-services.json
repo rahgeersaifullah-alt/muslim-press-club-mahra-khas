@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "415039473665",
+    "project_id": "muslim-press-club-mahra-khas",
+    "storage_bucket": "muslim-press-club-mahra-khas.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:415039473665:android:0bc6d15e013704b60a1800",
+        "android_client_info": {
+          "package_name": "pk.maahra.muslimpressclub"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5Z59U_wmb1iEFuSfMJhGNtUhhsgRh3t4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
