@@ -53,7 +53,11 @@ class FirebaseAuthRepository(
                     createOrLoadMemberProfile(user, onComplete)
                 }
             }
-            .addOnFailureListener { error -> onComplete(Result.failure(error)) }
+            .addOnFailureListener { error ->
+                // Firebase Authentication has already verified the Google account.
+                // Firestore profile setup can be completed by the club owner later.
+                onComplete(Result.success(user.toDefaultMemberAccount()))
+            }
     }
 
     private fun createOrLoadMemberProfile(
@@ -90,11 +94,23 @@ class FirebaseAuthRepository(
                                 )
                             )
                         }
-                        .addOnFailureListener { error -> onComplete(Result.failure(error)) }
+                        .addOnFailureListener {
+                            onComplete(Result.success(user.toDefaultMemberAccount()))
+                        }
                 }
             }
-            .addOnFailureListener { error -> onComplete(Result.failure(error)) }
+            .addOnFailureListener {
+                onComplete(Result.success(user.toDefaultMemberAccount()))
+            }
     }
+
+    private fun FirebaseUser.toDefaultMemberAccount() = ClubAccount(
+        uid = uid,
+        email = email.orEmpty(),
+        displayName = displayName.orEmpty(),
+        role = "MEMBER",
+        permissions = emptyList()
+    )
 
     fun loadCurrentAccount(onComplete: (Result<ClubAccount?>) -> Unit) {
         val user = auth.currentUser
