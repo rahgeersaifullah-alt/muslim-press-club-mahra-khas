@@ -328,7 +328,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             )
                             OutlinedTextField(filterYear, { filterYear = it }, label = { Text(appText(LocalAppLanguage.current, "انتخابی سال", "Election Year")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                             OutlinedTextField(filterOffice, { filterOffice = it }, label = { Text(appText(LocalAppLanguage.current, "جس عہدے پر ووٹ دینا ہے", "Office to Vote For")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(voter, { voter = it }, label = { Text(appText(LocalAppLanguage.current, "ووٹر کا ممبرشپ نمبر", "Voter Membership Number")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                            OutlinedTextField(voter, { }, readOnly = true, label = { Text(appText(LocalAppLanguage.current, "QR سے تصدیق شدہ ووٹر نمبر", "QR-verified Voter Number")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
 
                             QrAttendanceScanner(context) { payload ->
                                 val scannedNumber = memberNumberFromQrPayload(context, payload).orEmpty()
