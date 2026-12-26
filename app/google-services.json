@@ -12,7 +12,20 @@
           "package_name": "pk.maahra.muslimpressclub"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "415039473665-9smghp6fafnh134qm7n49r2peepmct0u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pk.maahra.muslimpressclub",
+            "certificate_hash": "d3499299af56ffeb7615a86a233ef5160c80baa2"
+          }
+        },
+        {
+          "client_id": "415039473665-04ko4puorri6el8k0minh2u7lv18tc70.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyD5Z59U_wmb1iEFuSfMJhGNtUhhsgRh3t4"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "415039473665-04ko4puorri6el8k0minh2u7lv18tc70.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
