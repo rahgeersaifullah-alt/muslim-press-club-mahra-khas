@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "415039473665-vhbgjr65hd5ukup36o63hc5pcu0tmos6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pk.maahra.muslimpressclub",
+            "certificate_hash": "b9451603fd7168ddf62bd167d94830ed14214a25"
+          }
+        },
+        {
           "client_id": "415039473665-04ko4puorri6el8k0minh2u7lv18tc70.apps.googleusercontent.com",
           "client_type": 3
         }
