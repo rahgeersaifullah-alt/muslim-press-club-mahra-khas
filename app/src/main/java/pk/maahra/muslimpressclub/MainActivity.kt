@@ -104,7 +104,7 @@ private fun bikramiDate(now: Calendar): BikramiDate {
 private fun DatePanel() {
     val now = remember { Calendar.getInstance(TimeZone.getTimeZone("Asia/Karachi"), Locale("en", "PK")) }
     val dayName = SimpleDateFormat("EEEE", Locale("ur", "PK")).format(Date(now.timeInMillis))
-    val gregorian = SimpleDateFormat("dd MMMM yyyy", Locale("ur", "PK")).format(Date(now.timeInMillis))
+    val gregorian = SimpleDateFormat("dd MMM yyyy", Locale("ur", "PK")).format(Date(now.timeInMillis))
     val hijri = remember {
         val islamic = IslamicCalendar(ULocale("ar@calendar=islamic-umalqura"))
         islamic.setTimeInMillis(now.timeInMillis)
@@ -113,24 +113,26 @@ private fun DatePanel() {
     }
     val desi = bikramiDate(now)
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        shape = RoundedCornerShape(22.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF174B35))
     ) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF236044), Color(0xFF0D2E22)))).padding(16.dp), horizontalAlignment = Alignment.End) {
-            Text("آج کا دن", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(dayName, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.height(12.dp))
-            DateLine("عیسوی تاریخ", gregorian)
-            DateLine("ہجری تاریخ", hijri)
-            DateLine("بکرمی تاریخ", "${desi.day} ${desi.month} ${desi.year} بکرمی" + if (desi.estimated) " (تخمینی)" else "")
-            Text("ہجری تاریخ تقویمی حساب کے مطابق ہے؛ سرکاری رؤیتِ ہلال سے ایک دن فرق ممکن ہے۔", color = Color(0xFFD6E5DA), fontSize = 10.sp, textAlign = TextAlign.End)
-            if (desi.estimated) Text("بکرمی تاریخ کے لیے 2026–2027 کے بعد مقامی سنگراند جدول کی توثیق درکار ہے۔", color = Color(0xFFFFD98A), fontSize = 10.sp, textAlign = TextAlign.End)
+        Column(
+            Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF236044), Color(0xFF0D2E22)))).padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(dayName, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                Text("آج کا دن", color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(5.dp))
+            DateLine("عیسوی", gregorian)
+            DateLine("ہجری", hijri)
+            DateLine("بکرمی", "${desi.day} ${desi.month} ${desi.year}" + if (desi.estimated) " (تخمینی)" else "")
         }
     }
 }
-
 @Composable
 private fun DateLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,31 +184,41 @@ fun ClubApp(context: Context) {
 
 @Composable
 fun Dashboard(onOpen: (ClubSection) -> Unit) {
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7))))) {
-        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal=18.dp, vertical=18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب کا لوگو", modifier = Modifier.size(104.dp))
-            Spacer(Modifier.height(7.dp))
-            Text("مسلم پریس کلب", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-            Text("ماہڑہ خاص", color = Gold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("الیکٹرانک و ڈیجیٹل میڈیا • انتظامی نظام", color = Color.White.copy(alpha=.9f), fontSize = 12.sp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFF8FAF7), Color(0xFFE6ECE7)))),
+        contentPadding = PaddingValues(bottom = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Column(
+                Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF245D40), Color(0xFF0D2E22)))).padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(painterResource(R.drawable.club_logo), contentDescription = "مسلم پریس کلب کا لوگو", modifier = Modifier.size(66.dp))
+                Spacer(Modifier.height(3.dp))
+                Text("مسلم پریس کلب", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text("ماہڑہ خاص", color = Gold, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("الیکٹرانک و ڈیجیٹل میڈیا • انتظامی نظام", color = Color.White.copy(alpha=.9f), fontSize = 10.sp)
+            }
         }
-        DatePanel()
-        Text("مرکزی ڈیش بورڈ", modifier = Modifier.fillMaxWidth().padding(horizontal=18.dp), color=Ink, fontSize=22.sp, fontWeight=FontWeight.ExtraBold, textAlign=TextAlign.End)
-        Text("ادارے کے تمام شعبوں اور ریکارڈ تک رسائی", modifier=Modifier.fillMaxWidth().padding(horizontal=18.dp, vertical=3.dp), color=Color(0xFF65766B), textAlign=TextAlign.End, fontSize=12.sp)
-        LazyColumn(contentPadding=PaddingValues(14.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            items(sections.chunked(2)) { pair ->
-                Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { onOpen(section) } }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
+        item { Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) { DatePanel() } }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text("مرکزی ڈیش بورڈ", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+                Text("تمام شعبے — مطلوبہ شعبہ کھولنے کے لیے اس کے کارڈ کو دبائیں", color = Color(0xFF65766B), textAlign = TextAlign.End, fontSize = 11.sp, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        items(sections.chunked(2)) { pair ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { section -> SectionCard(section, Modifier.weight(1f)) { onOpen(section) } }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
-
 @Composable
 fun SectionCard(section: ClubSection, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(modifier.fillMaxWidth().height(116.dp).clickable { onClick() }, shape=RoundedCornerShape(16.dp),
+    Card(modifier.fillMaxWidth().height(98.dp).clickable { onClick() }, shape=RoundedCornerShape(16.dp),
         colors=CardDefaults.cardColors(containerColor=Color.White), elevation=CardDefaults.cardElevation(defaultElevation=9.dp, pressedElevation=3.dp), border=androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE1E8E2))) {
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement=Arrangement.SpaceBetween, horizontalAlignment=Alignment.End) {
             Text(section.icon, fontSize=25.sp)
