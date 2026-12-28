@@ -39,3 +39,167 @@ exports.listAdminGrants = functions.https.onCall(async (_data, context) => {
  requireSuperAdmin(context); const snap=await admin.firestore().collection("clubAccounts").where("role","==","ADMIN").get();
  return {admins:snap.docs.map(doc=>{const d=doc.data();return {uid:doc.id,email:d.email||"",displayName:d.displayName||"",permissions:Array.isArray(d.permissions)?d.permissions:[],validUntil:d.validUntil||""};})};
 });
+
+// Central election services. Admin SDK transactions enforce one ballot per member,
+// regardless of whether the member votes at a supervised booth or from a personal phone.
+const crypto = require("crypto");
+const ELECTION_PERMISSION = "انتخابات اور نتائج";
+function requireElectionManager(context) {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "لاگ اِن ضروری ہے۔");
+  const t = context.auth.token || {};
+  const superAdmin = t.role === "SUPER_ADMIN";
+  const activeAdmin = t.role === "ADMIN" && Number.isFinite(t.adminValidUntil)
+    && t.adminValidUntil > Date.now() && Array.isArray(t.permissions)
+    && t.permissions.includes(ELECTION_PERMISSION);
+  if (!superAdmin && !activeAdmin) throw new functions.https.HttpsError("permission-denied", "انتخابات کی انتظامی اجازت درکار ہے۔");
+}
+function electionText(v, label, max = 120) {
+  const s = String(v || "").trim();
+  if (!s || s.length > max) throw new functions.https.HttpsError("invalid-argument", label + " درست درج کریں۔");
+  return s;
+}
+function normalizeMemberNo(v) {
+  return electionText(v, "ممبرشپ نمبر", 64).toLocaleLowerCase("en-US");
+}
+function electionKey(year, office) {
+  const y = electionText(year, "انتخابی سال", 4);
+  if (!/^20\\d{2}$/.test(y)) throw new functions.https.HttpsError("invalid-argument", "انتخابی سال درست نہیں۔");
+  const o = electionText(office, "عہدہ", 120).toLocaleLowerCase("ur");
+  return crypto.createHash("sha256").update(y + "|" + o).digest("hex");
+}
+function memberHash(memberNo) {
+  return crypto.createHash("sha256").update(normalizeMemberNo(memberNo)).digest("hex");
+}
+function requireVerifiedUser(context) {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "لاگ اِن ضروری ہے۔");
+  if (context.auth.token.email_verified !== true) throw new functions.https.HttpsError("failed-precondition", "ووٹ دینے سے پہلے ای میل کی تصدیق کریں۔");
+}
+exports.enrollElectionVoter = functions.https.onCall(async (data, context) => {
+  requireElectionManager(context);
+  const uid = electionText(data && data.uid, "ممبر کا اکاؤنٹ", 128);
+  const memberNo = normalizeMemberNo(data && data.memberNo);
+  const user = await admin.auth().getUser(uid);
+  if (!user.emailVerified) throw new functions.https.HttpsError("failed-precondition", "ممبر کا ای میل اکاؤنٹ تصدیق شدہ ہونا چاہیے۔");
+  const db = admin.firestore();
+  const accountRef = db.collection("electionVoterAccounts").doc(uid);
+  const memberRef = db.collection("electionVoterIdentities").doc(memberHash(memberNo));
+  await db.runTransaction(async tx => {
+    const [accountSnap, memberSnap] = await Promise.all([tx.get(accountRef), tx.get(memberRef)]);
+    if (accountSnap.exists && accountSnap.data().memberHash !== memberHash(memberNo)) {
+      throw new functions.https.HttpsError("already-exists", "اس اکاؤنٹ کے ساتھ دوسرا ممبرشپ نمبر منسلک ہے۔");
+    }
+    if (memberSnap.exists && memberSnap.data().uid !== uid) {
+      throw new functions.https.HttpsError("already-exists", "یہ ممبرشپ نمبر پہلے ہی دوسرے اکاؤنٹ سے منسلک ہے۔");
+    }
+    const record = { uid, memberHash: memberHash(memberNo), memberNo, enrolledBy: context.auth.uid,
+      enrolledAt: admin.firestore.FieldValue.serverTimestamp() };
+    tx.set(accountRef, record, { merge: true });
+    tx.set(memberRef, record, { merge: true });
+  });
+  await audit(context.auth, "ENROLL_ELECTION_VOTER", uid, { memberHash: memberHash(memberNo) });
+  return { success: true, uid };
+});
+exports.saveElectionCandidate = functions.https.onCall(async (data, context) => {
+  requireElectionManager(context);
+  const id = electionText(data && data.id, "امیدوار شناخت", 128);
+  const year = electionText(data && data.year, "انتخابی سال", 4);
+  if (!/^20\\d{2}$/.test(year)) throw new functions.https.HttpsError("invalid-argument", "انتخابی سال درست نہیں۔");
+  const office = electionText(data && data.office, "عہدہ", 120);
+  const name = electionText(data && data.name, "امیدوار کا نام", 120);
+  const memberNo = normalizeMemberNo(data && data.memberNo);
+  const symbol = electionText(data && data.symbol, "انتخابی نشان", 120);
+  const db = admin.firestore();
+  const candidateRef = db.collection("electionCandidates").doc(id);
+  const duplicateQuery = db.collection("electionCandidates").where("year", "==", year).where("officeKey", "==", electionKey(year, office));
+  const duplicates = await duplicateQuery.get();
+  if (duplicates.docs.some(d => d.id !== id && String(d.data().memberNo || "").toLowerCase() === memberNo)) {
+    throw new functions.https.HttpsError("already-exists", "اس عہدے اور سال کے لیے یہ امیدوار پہلے سے درج ہے۔");
+  }
+  await candidateRef.set({ id, year, office, officeKey: electionKey(year, office), name, memberNo, symbol,
+    candidatePhotoUri: String(data.candidatePhotoUri || ""), symbolPhotoUri: String(data.symbolPhotoUri || ""),
+    updatedBy: context.auth.uid, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  await audit(context.auth, "SAVE_ELECTION_CANDIDATE", id, { year, office });
+  return { success: true, id };
+});
+exports.setElectionStatus = functions.https.onCall(async (data, context) => {
+  requireElectionManager(context);
+  const year = electionText(data && data.year, "انتخابی سال", 4);
+  const office = electionText(data && data.office, "عہدہ", 120);
+  const status = String(data && data.status || "");
+  if (!["OPEN", "CLOSED"].includes(status)) throw new functions.https.HttpsError("invalid-argument", "انتخابی حالت درست نہیں۔");
+  const key = electionKey(year, office);
+  await admin.firestore().collection("electionContests").doc(key).set({
+    year, office, status, changedBy: context.auth.uid, changedAt: admin.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
+  await audit(context.auth, "SET_ELECTION_STATUS", key, { year, office, status });
+  return { success: true, status };
+});
+exports.castElectionBallot = functions.https.onCall(async (data, context) => {
+  requireVerifiedUser(context);
+  const year = electionText(data && data.year, "انتخابی سال", 4);
+  const office = electionText(data && data.office, "عہدہ", 120);
+  const candidateId = electionText(data && data.candidateId, "امیدوار", 128);
+  const mode = String(data && data.mode || "personal");
+  if (!["personal", "booth"].includes(mode)) throw new functions.https.HttpsError("invalid-argument", "ووٹنگ کا طریقہ درست نہیں۔");
+  let memberNo;
+  if (mode === "booth") {
+    requireElectionManager(context);
+    memberNo = normalizeMemberNo(data && data.memberNo);
+  } else {
+    const account = await admin.firestore().collection("electionVoterAccounts").doc(context.auth.uid).get();
+    if (!account.exists) throw new functions.https.HttpsError("failed-precondition", "آپ کا ممبرشپ اکاؤنٹ انتظامیہ سے تصدیق شدہ اور منسلک نہیں۔");
+    memberNo = normalizeMemberNo(account.data().memberNo);
+  }
+  const contestId = electionKey(year, office);
+  const voterId = memberHash(memberNo);
+  const db = admin.firestore();
+  const contestRef = db.collection("electionContests").doc(contestId);
+  const candidateRef = db.collection("electionCandidates").doc(candidateId);
+  const ledgerRef = db.collection("electionVoterLedger").doc(contestId + "_" + voterId);
+  const tallyRef = db.collection("electionTallies").doc(contestId + "_" + candidateId);
+  await db.runTransaction(async tx => {
+    const [contestSnap, candidateSnap, ledgerSnap] = await Promise.all([
+      tx.get(contestRef), tx.get(candidateRef), tx.get(ledgerRef)
+    ]);
+    if (!contestSnap.exists || contestSnap.data().status !== "OPEN") {
+      throw new functions.https.HttpsError("failed-precondition", "یہ انتخاب یا عہدہ اس وقت ووٹنگ کے لیے کھلا نہیں۔");
+    }
+    if (!candidateSnap.exists || candidateSnap.data().year !== year
+      || candidateSnap.data().officeKey !== contestId) {
+      throw new functions.https.HttpsError("invalid-argument", "منتخب امیدوار اس انتخابی عہدے سے تعلق نہیں رکھتا۔");
+    }
+    if (ledgerSnap.exists) throw new functions.https.HttpsError("already-exists", "اس ممبر کا ووٹ پہلے ہی درج ہو چکا ہے۔");
+    tx.create(ledgerRef, { voterHash: voterId, mode, castAt: admin.firestore.FieldValue.serverTimestamp() });
+    tx.set(tallyRef, { year, office, candidateId, votes: admin.firestore.FieldValue.increment(1),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true });
+  });
+  await audit(context.auth, "CAST_ELECTION_BALLOT", contestId, { mode, voterHash: voterId });
+  return { success: true, message: "آپ کا ووٹ محفوظ ہو گیا ہے۔" };
+});
+exports.getElectionCandidates = functions.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "لاگ اِن ضروری ہے۔");
+  const year = electionText(data && data.year, "انتخابی سال", 4);
+  const office = electionText(data && data.office, "عہدہ", 120);
+  const snap = await admin.firestore().collection("electionCandidates")
+    .where("year", "==", year).where("officeKey", "==", electionKey(year, office)).get();
+  return { candidates: snap.docs.map(d => { const x=d.data(); return { id:d.id, year:x.year, office:x.office,
+    name:x.name, memberNo:x.memberNo, symbol:x.symbol, candidatePhotoUri:x.candidatePhotoUri||"",
+    symbolPhotoUri:x.symbolPhotoUri||"" }; }) };
+});
+exports.getElectionResults = functions.https.onCall(async (data, context) => {
+  requireElectionManager(context);
+  const year = electionText(data && data.year, "انتخابی سال", 4);
+  const office = electionText(data && data.office, "عہدہ", 120);
+  const key = electionKey(year, office);
+  const contest = await admin.firestore().collection("electionContests").doc(key).get();
+  if (!contest.exists || contest.data().status !== "CLOSED") {
+    throw new functions.https.HttpsError("failed-precondition", "نتائج صرف ووٹنگ بند ہونے کے بعد دیکھے جا سکتے ہیں۔");
+  }
+  const [candidates, tallies] = await Promise.all([
+    admin.firestore().collection("electionCandidates").where("year", "==", year).where("officeKey", "==", key).get(),
+    admin.firestore().collection("electionTallies").where("year", "==", year).where("office", "==", office).get()
+  ]);
+  const counts = new Map(tallies.docs.map(d => [d.data().candidateId, d.data().votes || 0]));
+  return { year, office, status: "CLOSED", results: candidates.docs.map(d => ({ id:d.id, name:d.data().name,
+    symbol:d.data().symbol, votes:counts.get(d.id)||0 })) };
+});
