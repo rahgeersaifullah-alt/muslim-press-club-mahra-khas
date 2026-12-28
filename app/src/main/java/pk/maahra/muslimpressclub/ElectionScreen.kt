@@ -158,7 +158,9 @@ private fun commitBallot(context: Context, ballotKey: String, candidateId: Strin
         existing.add(ballotKey)
         val ballotArray = JSONArray().also { a -> existing.forEach { a.put(it) } }
         val receipts = JSONArray(store.getString("vote_receipts", "[]") ?: "[]")
-        receipts.put(JSONObject().put("receiptId", receiptId).put("ballotKey", ballotKey)
+        // Do not link the voter-office ledger key to the selected candidate in the receipt.
+        // The hashed voter/office key remains separate and is used only to prevent repeat voting.
+        receipts.put(JSONObject().put("receiptId", receiptId)
             .put("candidateId", candidateId).put("savedAt", System.currentTimeMillis()))
         store.edit().putString("ballots", ballotArray.toString())
             .putString("vote_counts", counts.toString())
@@ -251,11 +253,11 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
         Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(appText(LocalAppLanguage.current, "واپس", "Back"), color = Color.White,
+            Text("واپس", color = Color.White,
                 modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(appText(LocalAppLanguage.current, "انتخابی نظام", "Election Management"),
+                Text("انتخابی نظام",
                     color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("امیدوار • انتخابی نشان • علیحدہ بیلٹ • نتائج", color = Color(0xFFD8B45A), fontSize = 11.sp)
             }
@@ -331,7 +333,9 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                 item {
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
-                            Text("ووٹنگ • ہر عہدے کا الگ بیلٹ", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123D2B))
+                            Text("خفیہ بیلٹ پیپر • ہر عہدے کا الگ ووٹ", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123D2B))
+                            Text("SECRET BALLOT • آپ کا انتخاب خفیہ رکھا جائے گا", fontSize = 10.sp, color = Color(0xFF8A6A22))
+                            Divider(color = Color(0xFFD8B45A), thickness = 1.dp)
                             ExposedDropdownMenuBox(expanded = voteYearMenu, onExpandedChange = { voteYearMenu = it }, modifier = Modifier.fillMaxWidth()) {
                                 OutlinedTextField(value = filterYear, onValueChange = { filterYear = it; filterOffice = ""; selectedCandidate = "" },
                                     label = { Text("ووٹنگ کا انتخابی سال") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = voteYearMenu) },
@@ -344,7 +348,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             }
                             if (voter.isBlank()) {
                                 QrAttendanceScanner(context) { payload ->
-                                    val scanned = memberNumberFromQrPayload(context, payload).orEmpty()
+                                    val scanned = memberNumberFromQrPayload(payload).orEmpty()
                                     if (scanned.isBlank() || !isRegisteredMember(context, scanned)) {
                                         voter = ""; message = "QR درست یا رجسٹرڈ ممبر کا نہیں؛ ووٹنگ فعال نہیں ہوئی۔"
                                     } else {
@@ -372,8 +376,17 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                 }
                             }
                             if (filterOffice.isNotBlank()) {
-                                Text("بیلٹ: $filterOffice برائے $filterYear", modifier = Modifier.fillMaxWidth(),
-                                    color = Color(0xFF8A6A22), fontWeight = FontWeight.Bold)
+                                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF5)),
+                                    shape = RoundedCornerShape(8.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
+                                        Text("مسلم پریس کلب ماہڑہ خاص", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold)
+                                        Text("سرکاری خفیہ بیلٹ پیپر", color = Color(0xFF8A6A22), fontWeight = FontWeight.Bold)
+                                        Divider(color = Color(0xFFD8B45A))
+                                        Text("عہدہ: $filterOffice", color = Color(0xFF123D2B))
+                                        Text("انتخابی سال: $filterYear", color = Color(0xFF123D2B))
+                                        Text("امیدوار کے نام اور انتخابی نشان میں سے صرف ایک منتخب کریں۔", fontSize = 11.sp)
+                                    }
+                                }
                             }
                             if (hasVotedForOffice) {
                                 Text("اس ووٹر کا اس عہدے پر ووٹ پہلے محفوظ ہوچکا ہے؛ دوبارہ ووٹ نہیں ڈالا جا سکتا۔",
