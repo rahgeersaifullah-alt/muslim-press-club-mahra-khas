@@ -145,6 +145,12 @@ exports.castElectionBallot = functions.https.onCall(async (data, context) => {
   if (mode === "booth") {
     requireElectionManager(context);
     memberNo = normalizeMemberNo(data && data.memberNo);
+    // A booth operator cannot cast for an arbitrary typed number: the member
+    // must first have been verified/enrolled by an election manager.
+    const enrolled = await admin.firestore().collection("electionVoterIdentities").doc(memberHash(memberNo)).get();
+    if (!enrolled.exists || enrolled.data().active === false) {
+      throw new functions.https.HttpsError("permission-denied", "یہ ممبر انتخابی ووٹر لسٹ میں تصدیق شدہ نہیں۔");
+    }
   } else {
     const account = await admin.firestore().collection("electionVoterAccounts").doc(context.auth.uid).get();
     if (!account.exists) throw new functions.https.HttpsError("failed-precondition", "آپ کا ممبرشپ اکاؤنٹ انتظامیہ سے تصدیق شدہ اور منسلک نہیں۔");
@@ -183,7 +189,7 @@ exports.getElectionCandidates = functions.https.onCall(async (data, context) => 
   const snap = await admin.firestore().collection("electionCandidates")
     .where("year", "==", year).where("officeKey", "==", electionKey(year, office)).get();
   return { candidates: snap.docs.map(d => { const x=d.data(); return { id:d.id, year:x.year, office:x.office,
-    name:x.name, memberNo:x.memberNo, symbol:x.symbol, candidatePhotoUri:x.candidatePhotoUri||"",
+    name:x.name, symbol:x.symbol, candidatePhotoUri:x.candidatePhotoUri||"",
     symbolPhotoUri:x.symbolPhotoUri||"" }; }) };
 });
 exports.getElectionResults = functions.https.onCall(async (data, context) => {
