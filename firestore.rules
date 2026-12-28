@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isSuperAdmin() {
+      return signedIn() && request.auth.token.role == "SUPER_ADMIN";
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == "ADMIN";
+    }
+
+    match /clubAccounts/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isSuperAdmin());
+      // New accounts may only self-register with the least-privilege role.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == "MEMBER"
+        && request.resource.data.permissions == [];
+      // Role and permissions are server-managed, never client-editable.
+      allow update: if isSuperAdmin()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email;
+      allow delete: if isSuperAdmin();
+    }
+
+    // Sensitive club records are server-controlled until their per-module
+    // authorization rules are added and reviewed. No blanket client access.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
