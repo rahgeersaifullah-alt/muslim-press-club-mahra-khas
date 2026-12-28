@@ -63,7 +63,7 @@ function normalizeMemberNo(v) {
 }
 function electionKey(year, office) {
   const y = electionText(year, "انتخابی سال", 4);
-  if (!/^20\\d{2}$/.test(y)) throw new functions.https.HttpsError("invalid-argument", "انتخابی سال درست نہیں۔");
+  if (!/^20\d{2}$/.test(y)) throw new functions.https.HttpsError("invalid-argument", "انتخابی سال درست نہیں۔");
   const o = electionText(office, "عہدہ", 120).toLocaleLowerCase("ur");
   return crypto.createHash("sha256").update(y + "|" + o).digest("hex");
 }
@@ -103,7 +103,7 @@ exports.saveElectionCandidate = functions.https.onCall(async (data, context) => 
   requireElectionManager(context);
   const id = electionText(data && data.id, "امیدوار شناخت", 128);
   const year = electionText(data && data.year, "انتخابی سال", 4);
-  if (!/^20\\d{2}$/.test(year)) throw new functions.https.HttpsError("invalid-argument", "انتخابی سال درست نہیں۔");
+  if (!/^20\d{2}$/.test(year)) throw new functions.https.HttpsError("invalid-argument", "انتخابی سال درست نہیں۔");
   const office = electionText(data && data.office, "عہدہ", 120);
   const name = electionText(data && data.name, "امیدوار کا نام", 120);
   const memberNo = normalizeMemberNo(data && data.memberNo);
