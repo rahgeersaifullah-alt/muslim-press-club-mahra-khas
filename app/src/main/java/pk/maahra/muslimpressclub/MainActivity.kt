@@ -4,6 +4,14 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -170,14 +178,33 @@ fun ClubApp(context: Context) {
     var selected by remember { mutableStateOf<ClubSection?>(null) }
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Gold, background = Canvas)) {
         Surface(Modifier.fillMaxSize(), color = Canvas) {
-            if (selected == null) Dashboard(onOpen = { selected = it })
-            else if (selected!!.id == "members") MemberDirectoryScreen(context, onBack = { selected = null })
-            else if (selected!!.id == "elections") ElectionScreen(context, onBack = { selected = null })
-            else if (selected!!.id == "history_finance") ClubHistoryFinanceScreen(context, onBack = { selected = null })
-            else if (selected!!.id == "performance") ClubPerformanceScreen(context, onBack = { selected = null })
-            else if (selected!!.id == "attendance") ClubAttendanceScreen(context, onBack = { selected = null })
-            else if (selected!!.id == "admin_access") AdminAccessScreen(context, onBack = { selected = null })
-            else RecordScreen(context, selected!!, onBack = { selected = null })
+            AnimatedContent(
+                targetState = selected,
+                transitionSpec = {
+                    (scaleIn(
+                        initialScale = 0.015f,
+                        transformOrigin = TransformOrigin.Center,
+                        animationSpec = tween(durationMillis = 430)
+                    ) + fadeIn(animationSpec = tween(durationMillis = 260))) togetherWith
+                    (scaleOut(
+                        targetScale = 0.015f,
+                        transformOrigin = TransformOrigin.Center,
+                        animationSpec = tween(durationMillis = 300)
+                    ) + fadeOut(animationSpec = tween(durationMillis = 220)))
+                },
+                label = "tvPowerCenterTransition"
+            ) { target ->
+                when {
+                    target == null -> Dashboard(onOpen = { selected = it })
+                    target.id == "members" -> MemberDirectoryScreen(context, onBack = { selected = null })
+                    target.id == "elections" -> ElectionScreen(context, onBack = { selected = null })
+                    target.id == "history_finance" -> ClubHistoryFinanceScreen(context, onBack = { selected = null })
+                    target.id == "performance" -> ClubPerformanceScreen(context, onBack = { selected = null })
+                    target.id == "attendance" -> ClubAttendanceScreen(context, onBack = { selected = null })
+                    target.id == "admin_access" -> AdminAccessScreen(context, onBack = { selected = null })
+                    else -> RecordScreen(context, target, onBack = { selected = null })
+                }
+            }
         }
     }
 }
