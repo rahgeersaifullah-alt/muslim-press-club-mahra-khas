@@ -44,7 +44,7 @@ fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
         busy = true
         functions.getHttpsCallable("listAdminGrants").call()
             .addOnSuccessListener { result ->
-                val root = result.data as? Map<*, *>
+                val root = result.getData() as? Map<*, *>
                 val rows = root?.get("admins") as? List<*> ?: emptyList<Any>()
                 admins = rows.mapNotNull { item ->
                     val map = item as? Map<*, *> ?: return@mapNotNull null
