@@ -2,7 +2,6 @@ package pk.maahra.muslimpressclub
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,8 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.json.JSONArray
-import org.json.JSONObject
+import com.google.firebase.functions.FirebaseFunctions
 
 private val accessAreas = listOf(
     "ممبران کا ریکارڈ دیکھنا", "ممبر شامل / ترمیم کرنا", "ممبرشپ منظوری",
@@ -26,135 +24,129 @@ private val accessAreas = listOf(
     "خبریں اور پریس ریلیز", "کارکردگی رپورٹس", "تمام انتظامی ترتیبات"
 )
 
-private data class LocalAdminGrant(
-    val id: String,
-    val name: String,
-    val memberNo: String,
-    val permissions: Set<String>,
-    val validUntil: String
+private data class RemoteAdminGrant(
+    val uid: String, val email: String, val name: String,
+    val permissions: List<String>, val validUntil: String
 )
-
-private fun loadLocalGrants(context: Context): List<LocalAdminGrant> {
-    val raw = context.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
-        .getString("grants", "[]") ?: "[]"
-    return try {
-        val array = JSONArray(raw)
-        (0 until array.length()).map { i ->
-            val o = array.getJSONObject(i)
-            val p = o.optJSONArray("permissions") ?: JSONArray()
-            LocalAdminGrant(
-                o.optString("id"), o.optString("name"), o.optString("memberNo"),
-                (0 until p.length()).map { p.optString(it) }.toSet(),
-                o.optString("validUntil")
-            )
-        }
-    } catch (_: Exception) { emptyList() }
-}
-
-private fun saveLocalGrants(context: Context, grants: List<LocalAdminGrant>) {
-    val array = JSONArray()
-    grants.forEach { grant ->
-        val permissions = JSONArray()
-        grant.permissions.forEach { permissions.put(it) }
-        array.put(JSONObject()
-            .put("id", grant.id)
-            .put("name", grant.name)
-            .put("memberNo", grant.memberNo)
-            .put("permissions", permissions)
-            .put("validUntil", grant.validUntil))
-    }
-    context.getSharedPreferences("club_admin_grants_v1", Context.MODE_PRIVATE)
-        .edit().putString("grants", array.toString()).apply()
-}
 
 @Composable
 fun AdminAccessScreen(context: Context, onBack: () -> Unit) {
-    val grants = remember {
-        mutableStateListOf<LocalAdminGrant>().also { it.addAll(loadLocalGrants(context)) }
-    }
-    var name by remember { mutableStateOf("") }
-    var memberNo by remember { mutableStateOf("") }
+    val functions = remember { FirebaseFunctions.getInstance() }
+    var email by remember { mutableStateOf("") }
     var validUntil by remember { mutableStateOf("") }
     val selected = remember { mutableStateListOf<String>() }
-    var message by remember { mutableStateOf("") }
+    var admins by remember { mutableStateOf<List<RemoteAdminGrant>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    var isSuperAdmin by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("مرکزی اجازت ناموں کا ریکارڈ لوڈ کیا جا رہا ہے…") }
+
+    fun reloadAdmins() {
+        busy = true
+        functions.getHttpsCallable("listAdminGrants").call()
+            .addOnSuccessListener { result ->
+                val root = result.data as? Map<*, *>
+                val rows = root?.get("admins") as? List<*> ?: emptyList<Any>()
+                admins = rows.mapNotNull { item ->
+                    val map = item as? Map<*, *> ?: return@mapNotNull null
+                    RemoteAdminGrant(
+                        uid = map["uid"] as? String ?: return@mapNotNull null,
+                        email = map["email"] as? String ?: "",
+                        name = map["displayName"] as? String ?: "",
+                        permissions = (map["permissions"] as? List<*>)?.mapNotNull { it as? String } ?: emptyList(),
+                        validUntil = map["validUntil"] as? String ?: ""
+                    )
+                }
+                isSuperAdmin = true
+                message = "مرکزی ریکارڈ تازہ ہوگیا۔"
+                busy = false
+            }
+            .addOnFailureListener { error ->
+                admins = emptyList()
+                isSuperAdmin = false
+                message = error.localizedMessage ?: "صرف سپر ایڈمن یہ ریکارڈ دیکھ سکتا ہے۔"
+                busy = false
+            }
+    }
+
+    LaunchedEffect(Unit) { reloadAdmins() }
 
     Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
-        Row(
-            Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("واپس", color = Color.White, modifier = Modifier.clickable { onBack() }.padding(8.dp))
+        Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("واپس", color = Color.White) }
             Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 Text("ایڈمن اجازت نامے", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("شعبہ وار اختیارات کا رجسٹر", color = Color(0xFFD8B45A), fontSize = 11.sp)
+                Text("مرکزی سرور • محدود اختیارات", color = Color(0xFFD8B45A), fontSize = 11.sp)
             }
         }
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(14.dp),
-            horizontalAlignment = Alignment.End
-        ) {
-            Card(
-                Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF4D8))
-            ) {
-                Text(
-                    "اہم: یہ ابتدائی اجازت نامہ رجسٹر اس موبائل پر محفوظ ہوتا ہے۔ جب تک آن لائن لاگ اِن اور مرکزی ڈیٹابیس منسلک نہیں ہوتے، یہ حقیقی سکیورٹی یا دوسرے موبائلوں پر اختیار نافذ نہیں کرتا۔",
-                    Modifier.padding(12.dp).fillMaxWidth(),
-                    color = Color(0xFF654B16), fontSize = 12.sp, textAlign = TextAlign.End
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("ایڈمن کا پورا نام") }, singleLine = true)
-            OutlinedTextField(memberNo, { memberNo = it }, Modifier.fillMaxWidth(), label = { Text("ممبرشپ نمبر") }, singleLine = true)
-            OutlinedTextField(validUntil, { validUntil = it }, Modifier.fillMaxWidth(), label = { Text("اجازت کی آخری تاریخ (مثلاً 31-12-2027)") }, singleLine = true)
-            Text("اجازت دیے جانے والے شعبے", Modifier.fillMaxWidth().padding(top = 12.dp), color = Color(0xFF1B3027), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-            accessAreas.forEach { area ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = area in selected, onCheckedChange = { checked ->
-                        if (checked) selected.add(area) else selected.remove(area)
-                    })
-                    Spacer(Modifier.weight(1f))
-                    Text(area, color = Color(0xFF1B3027), fontSize = 13.sp)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE5F0E9))) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
+                        Text("محفوظ مرکزی نظام", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold)
+                        Text("صرف بنیادی سپر ایڈمن ایڈمن مقرر یا منسوخ کر سکتا ہے۔ اجازتیں Firebase سرور پر محفوظ ہوتی ہیں، موبائل کے مقامی ریکارڈ پر انحصار نہیں کیا جاتا۔", Modifier.fillMaxWidth().padding(top = 5.dp), color = Color(0xFF30483A), fontSize = 12.sp, textAlign = TextAlign.End)
+                    }
                 }
             }
-            Button(
-                onClick = {
-                    if (name.isBlank() || memberNo.isBlank() || selected.isEmpty()) {
-                        message = "نام، ممبرشپ نمبر اور کم از کم ایک اجازت منتخب کریں۔"
-                    } else {
-                        val grant = LocalAdminGrant(
-                            System.currentTimeMillis().toString(), name.trim(), memberNo.trim(),
-                            selected.toSet(), validUntil.trim()
-                        )
-                        grants.add(0, grant)
-                        saveLocalGrants(context, grants.toList())
-                        name = ""; memberNo = ""; validUntil = ""; selected.clear()
-                        message = "اجازت نامہ رجسٹر میں محفوظ ہوگیا۔"
-                    }
-                },
-                Modifier.fillMaxWidth()
-            ) { Text("اجازت نامہ محفوظ کریں") }
-            if (message.isNotBlank()) Text(message, Modifier.fillMaxWidth().padding(6.dp), color = Color(0xFF123D2B), textAlign = TextAlign.End)
-            Divider(Modifier.padding(vertical = 12.dp))
-            Text("جاری کردہ اجازت نامے: ${grants.size}", Modifier.fillMaxWidth(), color = Color(0xFF1B3027), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-                items(grants, key = { it.id }) { grant ->
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
-                            Text(grant.name, color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("ممبرشپ نمبر: ${grant.memberNo}", color = Color.DarkGray, fontSize = 12.sp)
-                            Text("مؤثر تا: ${grant.validUntil.ifBlank { "غیر مقرر" }}", color = Color.DarkGray, fontSize = 12.sp)
-                            Text("اجازتیں: ${grant.permissions.size}", color = Color(0xFF8A6A22), fontSize = 12.sp)
-                            grant.permissions.forEach { Text("• $it", color = Color.DarkGray, fontSize = 12.sp) }
-                            TextButton(onClick = {
-                                grants.remove(grant)
-                                saveLocalGrants(context, grants.toList())
-                            }) { Text("اجازت نامہ منسوخ کریں", color = Color(0xFFB3261E)) }
+            item {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
+                        Text("نیا ایڈمن مقرر کریں", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        OutlinedTextField(value = email, onValueChange = { email = it.trim() }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("تصدیق شدہ Google/Gmail") })
+                        OutlinedTextField(value = validUntil, onValueChange = { validUntil = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("آخری تاریخ (YYYY-MM-DD)") }, supportingText = { Text("اجازت اس تاریخ کے اختتام پر ختم ہوگی۔") })
+                        Text("صرف مطلوبہ شعبوں کی اجازت دیں", Modifier.fillMaxWidth().padding(top = 10.dp), color = Color(0xFF1B3027), fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+                        accessAreas.forEach { area ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = area in selected, onCheckedChange = { checked -> if (checked) selected.add(area) else selected.remove(area) })
+                                Spacer(Modifier.weight(1f))
+                                Text(area, color = Color(0xFF1B3027), fontSize = 13.sp)
+                            }
                         }
+                        Button(enabled = isSuperAdmin && !busy, onClick = {
+                            if (email.isBlank() || validUntil.isBlank() || selected.isEmpty()) {
+                                message = "ای میل، آخری تاریخ اور کم از کم ایک شعبہ منتخب کریں۔"
+                            } else {
+                                busy = true
+                                val payload = mapOf("email" to email, "permissions" to selected.toList(), "validUntil" to validUntil)
+                                functions.getHttpsCallable("grantAdminAccess").call(payload)
+                                    .addOnSuccessListener {
+                                        email = ""; validUntil = ""; selected.clear()
+                                        message = "ایڈمن کی اجازتیں مرکزی سرور پر محفوظ ہوگئیں۔"
+                                        reloadAdmins()
+                                    }
+                                    .addOnFailureListener { error -> busy = false; message = error.localizedMessage ?: "ایڈمن مقرر نہیں ہو سکا۔" }
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("ایڈمن کی اجازتیں محفوظ کریں") }
                     }
                 }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { reloadAdmins() }, enabled = !busy) { Text("تازہ کریں") }
+                    Spacer(Modifier.weight(1f))
+                    Text("موجودہ ایڈمن: " + admins.size, color = Color(0xFF123D2B), fontWeight = FontWeight.Bold)
+                }
+            }
+            items(admins, key = { it.uid }) { grant ->
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
+                        Text(grant.name.ifBlank { grant.email }, color = Color(0xFF123D2B), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(grant.email, color = Color.DarkGray, fontSize = 12.sp)
+                        Text("مؤثر تا: " + grant.validUntil, color = Color.DarkGray, fontSize = 12.sp)
+                        Text("اجازتیں: " + grant.permissions.size, color = Color(0xFF8A6A22), fontSize = 12.sp)
+                        grant.permissions.forEach { Text("• " + it, color = Color.DarkGray, fontSize = 12.sp) }
+                        TextButton(enabled = isSuperAdmin && !busy, onClick = {
+                            busy = true
+                            functions.getHttpsCallable("revokeAdminAccess").call(mapOf("uid" to grant.uid))
+                                .addOnSuccessListener { message = "ایڈمن کا اختیار منسوخ ہوگیا۔"; reloadAdmins() }
+                                .addOnFailureListener { error -> busy = false; message = error.localizedMessage ?: "اختیار منسوخ نہیں ہو سکا۔" }
+                        }) { Text("ایڈمن اختیار منسوخ کریں", color = Color(0xFFB3261E)) }
+                    }
+                }
+            }
+            item {
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(message, Modifier.fillMaxWidth().padding(vertical = 6.dp), color = Color(0xFF123D2B), textAlign = TextAlign.End, fontSize = 12.sp)
             }
         }
     }
