@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.functions.FirebaseFunctions
 
 /**
  * Authentication/data boundary for the club app.
@@ -50,7 +51,21 @@ class FirebaseAuthRepository(
                 if (user == null) {
                     onComplete(Result.failure(IllegalStateException("Google sign-in returned no user.")))
                 } else {
-                    createOrLoadMemberProfile(user, onComplete)
+                    // Attempt the server-side bootstrap on every sign-in. Only the
+                    // exact verified bootstrap email is accepted by the callable;
+                    // ordinary members safely continue with their existing role.
+                    FirebaseFunctions.getInstance()
+                        .getHttpsCallable("bootstrapSuperAdmin")
+                        .call()
+                        .addOnCompleteListener { bootstrapTask ->
+                            if (bootstrapTask.isSuccessful) {
+                                user.getIdToken(true).addOnCompleteListener {
+                                    createOrLoadMemberProfile(user, onComplete)
+                                }
+                            } else {
+                                createOrLoadMemberProfile(user, onComplete)
+                            }
+                        }
                 }
             }
             .addOnFailureListener { error -> onComplete(Result.failure(error)) }
