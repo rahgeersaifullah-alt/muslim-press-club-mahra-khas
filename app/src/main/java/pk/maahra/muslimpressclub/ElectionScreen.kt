@@ -347,7 +347,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                 }
 
                 item {
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth().shadow(9.dp, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8E4DC)), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
                             Text("خفیہ بیلٹ پیپر • ہر عہدے کا الگ ووٹ", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123D2B))
                             Text("SECRET BALLOT • آپ کا انتخاب خفیہ رکھا جائے گا", fontSize = 10.sp, color = Color(0xFF8A6A22))
