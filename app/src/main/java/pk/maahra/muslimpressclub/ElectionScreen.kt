@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
+import com.google.firebase.auth.FirebaseAuth
 import java.util.Calendar
 
 private data class ElectionCandidate(
@@ -243,6 +244,18 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
     var yearMenu by remember { mutableStateOf(false) }
     var voteOfficeMenu by remember { mutableStateOf(false) }
     var voteYearMenu by remember { mutableStateOf(false) }
+    var canManageElection by remember { mutableStateOf(false) }
+    var electionStatus by remember(filterYear) { mutableStateOf(context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).getString("status_$filterYear", "OPEN") ?: "OPEN") }
+
+    LaunchedEffect(Unit) {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user?.email.equals("rahgeersaifullah@gmail.com", true) && user?.isEmailVerified == true) canManageElection = true
+        user?.getIdToken(true)?.addOnSuccessListener { token ->
+            val role = token.claims["role"] as? String
+            val permissions = token.claims["permissions"] as? List<*>
+            if (role == "SUPER_ADMIN" || (role == "ADMIN" && permissions?.contains("انتخابات اور نتائج") == true)) canManageElection = true
+        }
+    }
 
     val options = candidates.filter { it.year == filterYear.trim() && it.office.equals(filterOffice.trim(), true) }
     val chosenCandidate = options.firstOrNull { it.id == selectedCandidate }
@@ -315,7 +328,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                         message = "سال، عہدہ، نام، ممبرشپ نمبر اور انتخابی نشان لازمی ہیں۔"
                                     !isRegisteredMember(context, memberNo) ->
                                         message = "امیدوار کا ممبرشپ نمبر محفوظ ممبر ریکارڈ میں موجود نہیں۔"
-                                    candidates.any { it.year == year.trim() && it.office.equals(office.trim(), true) && it.memberNo == memberNo.trim() } ->
+                                    candidates.any { it.year == year.trim() && it.office.equals(office.trim(), true) && it.memberNo.equals(memberNo.trim(), true) } ->
                                         message = "یہ امیدوار اس سال اور عہدے کے لیے پہلے سے درج ہے۔"
                                     else -> {
                                         val c = ElectionCandidate(System.currentTimeMillis().toString(), year.trim(), office.trim(),
@@ -327,7 +340,8 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                         } else message = "محفوظ نہیں ہوا؛ موجودہ ریکارڈ برقرار ہے۔"
                                     }
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("امیدوار محفوظ کریں") }
+                            }, modifier = Modifier.fillMaxWidth(), enabled = canManageElection) { Text("امیدوار محفوظ کریں") }
+                            if (!canManageElection) Text("امیدواروں کا اندراج صرف مجاز انتخابی منتظم کر سکتا ہے۔", color = Color(0xFF9A4D18), fontSize = 11.sp)
                         }
                     }
                 }
@@ -338,6 +352,18 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                             Text("خفیہ بیلٹ پیپر • ہر عہدے کا الگ ووٹ", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123D2B))
                             Text("SECRET BALLOT • آپ کا انتخاب خفیہ رکھا جائے گا", fontSize = 10.sp, color = Color(0xFF8A6A22))
                             Divider(color = Color(0xFFD8B45A), thickness = 1.dp)
+                            Surface(color = if (electionStatus == "OPEN") Color(0xFFE8F4EB) else Color(0xFFFFE9E6), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.End) {
+                                    Text(if (electionStatus == "OPEN") "ووٹنگ کی حالت: جاری ہے" else "ووٹنگ بند ہے • نتائج ظاہر کیے جا سکتے ہیں", color = if (electionStatus == "OPEN") Color(0xFF237447) else Color(0xFFB3261E), fontWeight = FontWeight.Bold)
+                                    if (canManageElection) TextButton(onClick = {
+                                        val next = if (electionStatus == "OPEN") "CLOSED" else "OPEN"
+                                        val saved = context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).edit().putString("status_$filterYear", next).commit()
+                                        if (saved) { electionStatus = next; message = if (next == "CLOSED") "اس موبائل پر اس سال کی ووٹنگ بند کر دی گئی۔" else "اس موبائل پر ووٹنگ دوبارہ کھول دی گئی۔" }
+                                        else message = "ووٹنگ کی حالت محفوظ نہیں ہو سکی۔"
+                                    }) { Text(if (electionStatus == "OPEN") "ووٹنگ بند کریں" else "ووٹنگ دوبارہ کھولیں") }
+                                    Text("یہ حالت فی الحال اسی موبائل میں محفوظ ہے؛ تمام موبائلوں کے لیے مرکزی انتخابی سرور ابھی درکار ہے۔", color = Color.Gray, fontSize = 10.sp)
+                                }
+                            }
                             ExposedDropdownMenuBox(expanded = voteYearMenu, onExpandedChange = { voteYearMenu = it }, modifier = Modifier.fillMaxWidth()) {
                                 OutlinedTextField(value = filterYear, onValueChange = { filterYear = it; filterOffice = ""; selectedCandidate = "" },
                                     label = { Text("ووٹنگ کا انتخابی سال") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = voteYearMenu) },
@@ -390,7 +416,9 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                     }
                                 }
                             }
-                            if (hasVotedForOffice) {
+                            if (electionStatus != "OPEN") {
+                                Text("اس سال کی ووٹنگ بند ہے؛ نیا ووٹ محفوظ نہیں کیا جا سکتا۔", modifier = Modifier.fillMaxWidth(), color = Color(0xFFB3261E), fontWeight = FontWeight.Bold)
+                            } else if (hasVotedForOffice) {
                                 Text("اس ووٹر کا اس عہدے پر ووٹ پہلے محفوظ ہوچکا ہے؛ دوبارہ ووٹ نہیں ڈالا جا سکتا۔",
                                     modifier = Modifier.fillMaxWidth(), color = Color(0xFFB3261E), fontWeight = FontWeight.Bold)
                             } else if (options.isEmpty()) {
@@ -427,7 +455,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                     chosenCandidate == null -> message = "امیدوار منتخب کریں۔"
                                     else -> showVoteConfirmation = true
                                 }
-                            }, modifier = Modifier.fillMaxWidth(), enabled = voter.isNotBlank() && options.isNotEmpty() && !hasVotedForOffice) {
+                            }, modifier = Modifier.fillMaxWidth(), enabled = electionStatus == "OPEN" && voter.isNotBlank() && options.isNotEmpty() && !hasVotedForOffice) {
                                 Text("اس عہدے کا ووٹ جمع کریں")
                             }
                             Text("ہر عہدے کا ووٹ الگ محفوظ ہوگا۔ ایک عہدے کا ووٹ دوسرے عہدے کے ووٹ کو متاثر نہیں کرے گا۔",
@@ -445,8 +473,8 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                         JSONObject(context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE)
                             .getString("vote_counts", "{}") ?: "{}").optInt(c.id, 0)
                     }.getOrDefault(0)
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    Card(Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp)), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(defaultElevation = 7.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8E4DC)), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp)) {
                             Text("${c.office} برائے ${c.year}", modifier = Modifier.fillMaxWidth(),
                                 color = Color(0xFF8A6A22), fontWeight = FontWeight.Bold)
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -454,7 +482,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                     Text(c.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF123D2B))
                                     Text("ممبرشپ نمبر: ${c.memberNo}", fontSize = 10.sp, color = Color.Gray)
                                     Text("انتخابی نشان: ${c.symbol}", fontSize = 12.sp)
-                                    Text("ووٹ: $votes", fontSize = 12.sp, color = Color(0xFF237447), fontWeight = FontWeight.Bold)
+                                    if ((context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE).getString("status_${c.year}", "OPEN") ?: "OPEN") == "CLOSED") Text("ووٹ: $votes", fontSize = 12.sp, color = Color(0xFF237447), fontWeight = FontWeight.Bold) else Text("ووٹنگ مکمل ہونے پر نتیجہ ظاہر ہوگا", fontSize = 10.sp, color = Color.Gray)
                                 }
                                 ElectionPhoto(context, c.candidatePhotoUri, "امیدوار کی تصویر")
                                 Spacer(Modifier.width(6.dp))
