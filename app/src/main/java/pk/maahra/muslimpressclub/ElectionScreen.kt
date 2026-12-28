@@ -384,7 +384,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                         message = "ووٹر کی شناخت تصدیق ہوگئی۔ اب ہر عہدے کا ووٹ الگ منتخب کریں۔"
                                     }
                                 }
-                                Text("ممبر کا QR صرف ایک بار اسکین کریں؛ اسی تصدیق شدہ نشست میں ہر عہدے کے لیے الگ ووٹ دیں۔",
+                                Text("QR صرف ممبرشپ نمبر کی شناخت ہے؛ ووٹ سے پہلے اصل ممبر کارڈ / شناخت کی بالمشافہ تصدیق کریں۔ ایک نشست میں ہر عہدے کے لیے الگ ووٹ دیں۔",
                                     modifier = Modifier.fillMaxWidth(), color = Color(0xFF8A6A22), fontSize = 11.sp)
                             } else {
                                 Text("تصدیق شدہ ووٹر: $voter", modifier = Modifier.fillMaxWidth(), color = Color(0xFF237447), fontWeight = FontWeight.Bold)
