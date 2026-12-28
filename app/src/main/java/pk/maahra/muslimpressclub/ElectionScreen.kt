@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -143,11 +145,11 @@ private fun hashedBallotKey(year: String, office: String, memberNo: String): Str
     return digest.joinToString("") { "%02x".format(it) }
 }
 
-private fun commitBallot(context: Context, ballotKey: String, candidateId: String, receiptId: String): Boolean {
+private fun commitBallot(context: Context, ballotKey: String, candidateId: String, expectedYear: String, expectedOffice: String, receiptId: String): Boolean {
     return try {
         val store = context.getSharedPreferences("club_elections_v1", Context.MODE_PRIVATE)
         val candidates = JSONArray(store.getString("candidates", "[]") ?: "[]")
-        if ((0 until candidates.length()).none { candidates.getJSONObject(it).optString("id") == candidateId }) return false
+        if ((0 until candidates.length()).none { i -> val c = candidates.getJSONObject(i); c.optString("id") == candidateId && c.optString("year") == expectedYear && c.optString("office").equals(expectedOffice, true) }) return false
         val existingArray = JSONArray(store.getString("ballots", "[]") ?: "[]")
         val existing = (0 until existingArray.length()).map { existingArray.getString(it) }.toMutableSet()
         if (existing.contains(ballotKey)) return false
@@ -251,8 +253,8 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
         ballots.contains("${filterYear.trim()}|${filterOffice.trim().lowercase()}|${voter.trim()}")
     )
 
-    Column(Modifier.fillMaxSize().background(Color(0xFFF3F5F2))) {
-        Row(Modifier.fillMaxWidth().background(Color(0xFF123D2B)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE7EEE9), Color(0xFFF7F8F6), Color(0xFFE6ECE8))))) {
+        Row(Modifier.fillMaxWidth().background(Brush.horizontalGradient(listOf(Color(0xFF09291E), Color(0xFF176044), Color(0xFF09291E)))).shadow(12.dp).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("واپس", color = Color.White,
                 modifier = Modifier.clickable { onBack() }.padding(8.dp))
             Spacer(Modifier.weight(1f))
@@ -266,7 +268,7 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item {
-                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Card(Modifier.fillMaxWidth().shadow(9.dp, RoundedCornerShape(20.dp)), shape = RoundedCornerShape(20.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8E4DC)), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
                             Text("امیدوار کا اندراج / Candidate Registration", fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold, color = Color(0xFF123D2B))
@@ -376,8 +378,8 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                 }
                             }
                             if (filterOffice.isNotBlank()) {
-                                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF5)),
-                                    shape = RoundedCornerShape(8.dp)) {
+                                Card(Modifier.fillMaxWidth().shadow(7.dp, RoundedCornerShape(16.dp)), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFDF5)),
+                                    shape = RoundedCornerShape(16.dp), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5D6A9))) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.End) {
                                         Text("مسلم پریس کلب ماہڑہ خاص", color = Color(0xFF123D2B), fontWeight = FontWeight.Bold)
                                         Text("سرکاری خفیہ بیلٹ پیپر", color = Color(0xFF8A6A22), fontWeight = FontWeight.Bold)
@@ -395,8 +397,8 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                                 Text("اس سال اور عہدے کے امیدوار ابھی درج نہیں ہوئے۔", modifier = Modifier.fillMaxWidth(), color = Color.Gray)
                             } else {
                                 options.forEach { c ->
-                                    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { selectedCandidate = c.id },
-                                        colors = CardDefaults.cardColors(containerColor = if (selectedCandidate == c.id) Color(0xFFE4F0E7) else Color(0xFFF8FAF8))) {
+                                    Card(Modifier.fillMaxWidth().padding(vertical = 5.dp).shadow(if (selectedCandidate == c.id) 12.dp else 5.dp, RoundedCornerShape(16.dp)).clickable { selectedCandidate = c.id },
+                                        shape = RoundedCornerShape(16.dp), border = androidx.compose.foundation.BorderStroke(if (selectedCandidate == c.id) 2.dp else 1.dp, if (selectedCandidate == c.id) Color(0xFFB68B36) else Color(0xFFDDE6DF)), elevation = CardDefaults.cardElevation(defaultElevation = if (selectedCandidate == c.id) 9.dp else 4.dp), colors = CardDefaults.cardColors(containerColor = if (selectedCandidate == c.id) Color(0xFFE4F0E7) else Color(0xFFF8FAF8))) {
                                         Column(Modifier.fillMaxWidth().padding(10.dp)) {
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 RadioButton(selected = selectedCandidate == c.id, onClick = { selectedCandidate = c.id })
@@ -513,8 +515,8 @@ fun ElectionScreen(context: Context, onBack: () -> Unit) {
                     if (ballots.contains(key) || ballots.contains(legacy)) {
                         message = "اس عہدے کا ووٹ پہلے ہی درج ہوچکا ہے۔"
                     } else {
-                        val receipt = "MPC-${System.currentTimeMillis()}"
-                        if (commitBallot(context, key, chosenCandidate.id, receipt)) {
+                        val receipt = "MPC-${java.util.UUID.randomUUID().toString().take(12).uppercase()}"
+                        if (commitBallot(context, key, chosenCandidate.id, filterYear.trim(), filterOffice.trim(), receipt)) {
                             ballots.add(key)
                             pendingReceipt = receipt
                             selectedCandidate = ""
