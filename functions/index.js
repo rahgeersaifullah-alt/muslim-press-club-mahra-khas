@@ -20,7 +20,7 @@ exports.grantAdminAccess = functions.https.onCall(async (data, context) => {
  if (!/^\S+@\S+\.\S+$/.test(email)) throw new functions.https.HttpsError("invalid-argument","درست ای میل درج کریں۔");
  if (!permissions.length || permissions.some(p=>!ALLOWED_PERMISSIONS.includes(p))) throw new functions.https.HttpsError("invalid-argument","صرف دستیاب شعبہ وار اجازتیں منتخب کریں۔");
  if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) throw new functions.https.HttpsError("invalid-argument","آخری تاریخ YYYY-MM-DD فارمیٹ میں دیں۔");
- const expiry=new Date(validUntil+"T23:59:59.999Z"); if (!Number.isFinite(expiry.getTime()) || expiry.getTime()<=Date.now()) throw new functions.https.HttpsError("invalid-argument","آخری تاریخ مستقبل کی ہونی چاہیے۔");
+ const expiry=new Date(validUntil+"T23:59:59.999Z"); if (!Number.isFinite(expiry.getTime()) || expiry.toISOString().slice(0,10)!==validUntil || expiry.getTime()<=Date.now()) throw new functions.https.HttpsError("invalid-argument","آخری تاریخ مستقبل کی ہونی چاہیے۔");
  let user; try { user=await admin.auth().getUserByEmail(email); } catch (_) { throw new functions.https.HttpsError("not-found","اس ای میل کا اکاؤنٹ پہلے ایپ میں لاگ اِن کر کے بنائیں۔"); }
  if (!user.emailVerified) throw new functions.https.HttpsError("failed-precondition","ای میل تصدیق شدہ نہیں۔");
  if (user.uid===context.auth.uid || email===BOOTSTRAP_SUPER_ADMIN_EMAIL) throw new functions.https.HttpsError("failed-precondition","بنیادی سپر ایڈمن کا کردار تبدیل نہیں کیا جا سکتا۔");
