@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "electionCandidates",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "year", "order": "ASCENDING" },
+        { "fieldPath": "officeKey", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "electionTallies",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "year", "order": "ASCENDING" },
+        { "fieldPath": "office", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
