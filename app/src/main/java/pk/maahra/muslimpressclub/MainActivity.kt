@@ -197,7 +197,7 @@ fun ClubApp(context: Context) {
                 when {
                     target == null -> Dashboard(onOpen = { selected = it })
                     target.id == "members" -> MemberDirectoryScreen(context, onBack = { selected = null })
-                    target.id == "elections" -> ElectionScreen(context, onBack = { selected = null })
+                    target.id == "elections" -> CentralElectionScreen(context, onBack = { selected = null })
                     target.id == "history_finance" -> ClubHistoryFinanceScreen(context, onBack = { selected = null })
                     target.id == "performance" -> ClubPerformanceScreen(context, onBack = { selected = null })
                     target.id == "attendance" -> ClubAttendanceScreen(context, onBack = { selected = null })
