@@ -221,7 +221,7 @@ exports.getElectionStatus = functions.https.onCall(async (data, context) => {
   return {
     year,
     office,
-    status: snap.exists && snap.data().status === "CLOSED" ? "CLOSED" : "NOT_CONFIGURED",
+    status: snap.exists && ["OPEN", "CLOSED"].includes(snap.data().status) ? snap.data().status : "NOT_CONFIGURED",
     configured: snap.exists
   };
 });
