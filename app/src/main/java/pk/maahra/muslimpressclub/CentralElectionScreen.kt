@@ -30,7 +30,7 @@ private data class CentralCandidate(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ElectionScreen(context: Context, onBack: () -> Unit) {
+fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
     val functions = remember { FirebaseFunctions.getInstance() }
     val auth = remember { FirebaseAuth.getInstance() }
     val yearNow = Calendar.getInstance().get(Calendar.YEAR).toString()
