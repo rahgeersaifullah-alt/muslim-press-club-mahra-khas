@@ -29,7 +29,6 @@ fun shareElectionReport(context: Context, year: String, office: String, resultLi
             textSize = 18f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
-            textDirection = Paint.DIRECTION_RTL
         }
         var y = 70f
         lines.forEachIndexed { index, line ->
@@ -49,7 +48,6 @@ fun shareElectionReport(context: Context, year: String, office: String, resultLi
             textSize = 42f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
-            textDirection = Paint.DIRECTION_RTL
         }
         var y = 130f
         lines.forEachIndexed { index, line ->
