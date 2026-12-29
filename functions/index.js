@@ -209,3 +209,29 @@ exports.getElectionResults = functions.https.onCall(async (data, context) => {
   return { year, office, status: "CLOSED", results: candidates.docs.map(d => ({ id:d.id, name:d.data().name,
     symbol:d.data().symbol, votes:counts.get(d.id)||0 })) };
 });
+
+// Read authoritative server-side status for one office. Client-side cached status
+// must never be treated as proof that voting is open.
+exports.getElectionStatus = functions.https.onCall(async (data, context) => {
+  if (!context.auth) throw new functions.https.HttpsError("unauthenticated", "لاگ اِن ضروری ہے۔");
+  const year = electionText(data && data.year, "انتخابی سال", 4);
+  const office = electionText(data && data.office, "عہدہ", 120);
+  const key = electionKey(year, office);
+  const snap = await admin.firestore().collection("electionContests").doc(key).get();
+  return {
+    year,
+    office,
+    status: snap.exists && snap.data().status === "CLOSED" ? "CLOSED" : "NOT_CONFIGURED",
+    configured: snap.exists
+  };
+});
+
+// A personal-phone voter can check whether an administrator has linked their
+// verified Firebase account to a club membership. This endpoint reveals no ballot.
+exports.getMyElectionVoterStatus = functions.https.onCall(async (_data, context) => {
+  requireVerifiedUser(context);
+  const snap = await admin.firestore().collection("electionVoterAccounts").doc(context.auth.uid).get();
+  if (!snap.exists) return { enrolled: false };
+  const record = snap.data();
+  return { enrolled: record.active !== false, memberNo: record.memberNo || "" };
+});
