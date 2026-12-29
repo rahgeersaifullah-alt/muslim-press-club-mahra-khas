@@ -64,12 +64,12 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
         functions.getHttpsCallable("getElectionStatus")
             .call(hashMapOf("year" to year, "office" to office))
             .addOnSuccessListener { result ->
-                val data = result.data as? Map<*, *>
+                val data = result.getData() as? Map<*, *>
                 status = data?.get("status") as? String ?: "NOT_CONFIGURED"
                 functions.getHttpsCallable("getElectionCandidates")
                     .call(hashMapOf("year" to year, "office" to office))
                     .addOnSuccessListener { response ->
-                        val payload = response.data as? Map<*, *>
+                        val payload = response.getData() as? Map<*, *>
                         val list = payload?.get("candidates") as? List<*> ?: emptyList<Any>()
                         candidates = list.mapNotNull { row ->
                             val m = row as? Map<*, *> ?: return@mapNotNull null
@@ -103,7 +103,7 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
                     (role == "ADMIN" && permissions?.contains("انتخابات اور نتائج") == true)
                 functions.getHttpsCallable("getMyElectionVoterStatus").call()
                     .addOnSuccessListener { result ->
-                        val data = result.data as? Map<*, *>
+                        val data = result.getData() as? Map<*, *>
                         personalEnrolled = data?.get("enrolled") == true
                         personalMemberNo = data?.get("memberNo") as? String ?: ""
                     }.addOnFailureListener { message = "ووٹر اکاؤنٹ کی تصدیق نہیں ہوسکی: ${it.localizedMessage}" }
@@ -251,7 +251,7 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
                                 loading = true
                                 functions.getHttpsCallable("getMyElectionVoterStatus").call()
                                     .addOnSuccessListener { result ->
-                                        val data = result.data as? Map<*, *>
+                                        val data = result.getData() as? Map<*, *>
                                         personalEnrolled = data?.get("enrolled") == true
                                         personalMemberNo = data?.get("memberNo") as? String ?: ""
                                         loading = false
@@ -317,7 +317,7 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
                             loading = true
                             functions.getHttpsCallable("getElectionResults").call(hashMapOf("year" to year, "office" to office))
                                 .addOnSuccessListener { result ->
-                                    val data = result.data as? Map<*, *>
+                                    val data = result.getData() as? Map<*, *>
                                     val rows = data?.get("results") as? List<*> ?: emptyList<Any>()
                                     resultsText = rows.joinToString("\n") { row ->
                                         val m = row as? Map<*, *> ?: emptyMap<Any, Any>()
