@@ -1,6 +1,7 @@
 package pk.maahra.muslimpressclub
 
 import android.content.Context
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,6 +47,7 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
     var voterUid by remember { mutableStateOf("") }
     var personalEnrolled by remember { mutableStateOf(false) }
     var personalMemberNo by remember { mutableStateOf("") }
+    var currentUid by remember { mutableStateOf("") }
     var manager by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
@@ -92,6 +94,7 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
         if (user == null) {
             message = "انتخابات کے لیے پہلے Google اکاؤنٹ سے لاگ اِن کریں۔"
         } else {
+            currentUid = user.uid
             user.getIdToken(true).addOnSuccessListener { token ->
                 val claims = token.claims
                 val role = claims["role"] as? String
@@ -238,6 +241,23 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
                         }
                         if (mode == "personal") {
                             Text(if (personalEnrolled) "تصدیق شدہ ممبرشپ: $personalMemberNo" else "آپ کا اکاؤنٹ ابھی انتخابی ووٹر لسٹ میں شامل نہیں۔ انتظامیہ سے تصدیق کروائیں۔", color = if (personalEnrolled) Color(0xFF237447) else Color(0xFF8A6A22))
+                            Text("آپ کا اکاؤنٹ UID: $currentUid", fontSize = 10.sp, color = Color.Gray)
+                            OutlinedButton(onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("Firebase UID", currentUid))
+                                message = "آپ کا UID کاپی ہوگیا؛ اسے انتخابی منتظم کو بھیجیں۔"
+                            }, enabled = currentUid.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("اپنا UID کاپی کریں") }
+                            TextButton(onClick = {
+                                loading = true
+                                functions.getHttpsCallable("getMyElectionVoterStatus").call()
+                                    .addOnSuccessListener { result ->
+                                        val data = result.data as? Map<*, *>
+                                        personalEnrolled = data?.get("enrolled") == true
+                                        personalMemberNo = data?.get("memberNo") as? String ?: ""
+                                        loading = false
+                                        message = if (personalEnrolled) "آپ کی ووٹر شناخت تصدیق شدہ ہے۔" else "آپ کی ووٹر شناخت ابھی تصدیق شدہ نہیں۔"
+                                    }.addOnFailureListener { fail("ووٹر حیثیت حاصل نہیں ہوئی", it) }
+                            }, enabled = !loading) { Text("ووٹر حیثیت دوبارہ چیک کریں") }
                         } else {
                             Text("پولنگ بوتھ پر اصل ممبر کارڈ / شناخت کی بالمشافہ تصدیق کے بعد QR اسکین کریں۔", color = Color(0xFF8A6A22), fontSize = 11.sp)
                             QrAttendanceScanner(context) { payload ->
@@ -316,6 +336,14 @@ fun CentralElectionScreen(context: Context, onBack: () -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.End) {
                             Text("سرکاری نتائج", style = MaterialTheme.typography.titleMedium)
                             Text(resultsText, modifier = Modifier.fillMaxWidth())
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = {
+                                    shareElectionReport(context, year, office, resultsText.lines(), pdf = true)
+                                }, modifier = Modifier.weight(1f)) { Text("PDF رپورٹ") }
+                                OutlinedButton(onClick = {
+                                    shareElectionReport(context, year, office, resultsText.lines(), pdf = false)
+                                }, modifier = Modifier.weight(1f)) { Text("JPG رپورٹ") }
+                            }
                         }
                     }
                 }
